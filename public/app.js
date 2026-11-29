@@ -33,6 +33,8 @@ function currentRoute() {
 function show(view) {
   for (const [name, el] of Object.entries(views)) el.hidden = name !== view;
   $("#header-actions").hidden = view === "login";
+  // Help opens on the article for the page you're on.
+  $("#help-link").href = view === "login" ? "/help/" : `/help/${view}.html`;
   for (const link of document.querySelectorAll("[data-nav]")) {
     if (link.dataset.nav === view) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
