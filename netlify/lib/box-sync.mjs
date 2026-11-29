@@ -1,6 +1,7 @@
 import { BOX_TABLE_ID, getSchema } from "./airtable.mjs";
 import { addFirstOfFields, addRuleFields, ruleFieldIds, underlyingIds, withBuiltins } from "./builtin-mappings.mjs";
-import { definitionsFor, loadMappings, resolveTarget } from "./mapping.mjs";
+import { MASTER_KEY, findGroup, groupKey } from "./groups.mjs";
+import { definitionsFor, jsonValue, loadMappings, resolveTarget } from "./mapping.mjs";
 import { MAX_PDF_BYTES, extractSources, firstPdf, promptHash, sourceText } from "./pdf-extract.mjs";
 import { loadExtractPrompt, loadExtractResult } from "./pdf-extract-store.mjs";
 import { loadRecordDetail } from "./record.mjs";
@@ -46,6 +47,35 @@ export async function loadRecord({ schema, table }, recordId, mappings) {
   return { record, extracts };
 }
 
+// The style a product belongs to and the group it goes in (see groups.mjs and groupRow in sync.mjs), or null
+// when there's no style to go on. The style is the Master Product Title this sync writes, else the one the
+// product has, else the box's REX Description.
+async function productGroup(record, product, mappings, groupMapping) {
+  const text = (id) => {
+    const v = jsonValue(record.fields.find((f) => f.id === id)?.value);
+    return v === undefined ? null : String([].concat(v)[0]).trim() || null;
+  };
+  const writing = mappings.find((m) => m.target === `product:metafield:${MASTER_KEY}` && !m.rules && !m.builtin);
+  const candidates = [
+    [writing && text(writing.sourceFieldId), "Master Product Title"],
+    [product.metafields[MASTER_KEY]?.value?.trim() || null, "Master Product Title"],
+    [text(groupMapping.sourceFieldId), "REX Description"],
+  ];
+  const [keyText, from] = candidates.find(([v]) => v) ?? [];
+  if (!keyText) return null;
+  const out = { key: groupKey(keyText), from };
+  // A product that's already in a group stays there, so there's nothing to look up.
+  const current = product.metafields[groupMapping.target.replace(/^product:metafield:/, "")]?.reference;
+  if (current) return out;
+  try {
+    return { ...out, ...(await findGroup(keyText)) };
+  } catch (err) {
+    console.error("[box-sync] finding the group", err.message);
+    const access = /access|scope|ACCESS_DENIED/i.test(err.message);
+    return { ...out, error: access ? "Mouse can't read metaobjects yet: reconnect Shopify with the metaobject scopes" : `Couldn't look up the group: ${err.message}` };
+  }
+}
+
 // Where a mapped PDF extract stands for this record: "ready" (read earlier, with the prompt now in Settings),
 // "needed" (the page has it read, then previews again) or "missing" (no PDF that can be read).
 async function loadExtract(record, source) {
@@ -79,8 +109,13 @@ export async function preview(recordId, { choose = false, withChanges = false, o
   const out = { connected: true, dryRunOnly: DRY_RUN_ONLY, box: box.box, mappingCount: mappings.length, match, extracts, preview: null };
   if (!match.product || mappings.length === 0) return out;
 
-  const product = await loadProduct(match.product.id, mappedKeys(mappings));
+  const groupMapping = mappings.find((m) => m.builtin?.group);
+  const keys = mappedKeys(mappings);
+  // The group follows the product's Master Product Title, so that's read too.
+  if (groupMapping && !keys.keys.includes(MASTER_KEY)) keys.keys.push(MASTER_KEY);
+  const product = await loadProduct(match.product.id, keys);
   if (!product) return out;
+  if (groupMapping) record.group = await productGroup(record, product, mappings, groupMapping);
   const { changes, ...rest } = buildPreview(record, product, mappings, definitions);
   out.preview = withChanges ? { changes, ...rest } : rest;
   return out;

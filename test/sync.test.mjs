@@ -12,6 +12,7 @@ import {
   ruleMappings,
   withBuiltins,
 } from "../netlify/lib/builtin-mappings.mjs";
+import { buildIndex, groupHandle, groupKey, groupName, indexEntry } from "../netlify/lib/groups.mjs";
 import { colourwayKey, GROUP_TARGET, groupMappings, metafieldItems, migrateValues, migrationTable, newReport, note, reportCsv, splitItems } from "../netlify/lib/backfill.mjs";
 import { measurementLines } from "../netlify/lib/measurements.mjs";
 import { EXTRACTS, extractSources, firstPdf, promptHash, sectionText, sourceText } from "../netlify/lib/pdf-extract.mjs";
@@ -150,7 +151,7 @@ test("variant fields only change on the variants that differ", () => {
 test("metafield types that can't be written are skipped with a reason", () => {
   const { rows, changes } = buildPreview(record, product(), [mapping("fldRange", "product:metafield:custom.colour", "replace")], definitions);
   assert.equal(rows[0].action, "skip");
-  assert.match(rows[0].reason, /isn't supported/);
+  assert.match(rows[0].reason, /can't read the entries/);
   assert.equal(changes.length, 0);
 });
 
@@ -581,15 +582,116 @@ test("a mapping saved in Mapping replaces the built-in one for the same Shopify 
   assert.equal(describeBuiltins([], null)[0].status, "unknown");
 });
 
-test("the related product group is the REX Description, in its own namespace", () => {
-  const mappings = builtinMappings(boxTable).filter((m) => m.target === "product:metafield:custom.related_product_group");
-  assert.deepEqual(mappings.map((m) => m.sourceFieldId), ["fldId0"]);
-  const box = { fields: [{ id: "fldId0", name: "REX Description", value: " Glow Madrid Blogger Shirt " }] };
-  const { changes } = buildPreview(box, product(), mappings, builtinDefinitions);
-  assert.equal(changes[0].namespace, "custom");
-  assert.equal(changes[0].value, "Glow Madrid Blogger Shirt");
+// ---------- Related product groups ----------
+const GROUP_ID = "gid://shopify/Metaobject/60487";
+const groupMappings_ = () => builtinMappings(boxTable).filter((m) => m.target === "product:metafield:custom.related_product_group");
+const inGroup = (ref) => {
+  const p = product();
+  p.metafields["custom.related_product_group"] = { type: "metaobject_reference", value: ref?.id ?? null, reference: ref };
+  return p;
+};
+const groupPreview = (group, p = product()) => buildPreview({ fields: [], group }, p, groupMappings_(), builtinDefinitions);
+
+test("the related product group is a metaobject reference fed by the REX Description", () => {
+  const [m] = groupMappings_();
+  assert.equal(m.sourceFieldId, "fldId0");
+  assert.deepEqual(m.builtin, { name: "Related product group", type: "metaobject_reference", group: true });
   const listed = describeBuiltins([], builtinDefinitions).find((b) => b.name === "Related product group");
   assert.deepEqual([listed.metafield, listed.status], ["custom.related_product_group", "ready"]);
+});
+
+test("a new colourway joins the group its style's other colourways are in", () => {
+  const existing = { id: GROUP_ID, handle: "60487-a", name: "60487A" };
+  const { rows, changes } = groupPreview({ key: "glow madrid blogger shirt", from: "Master Product Title", group: existing });
+  assert.equal(rows[0].action, "set");
+  assert.deepEqual(rows[0].sources, ["Master Product Title"]);
+  assert.deepEqual(changes[0].group, { key: "glow madrid blogger shirt", ...existing });
+  assert.equal(changes[0].after, "60487A");
+});
+
+test("a style with no group yet gets a new one", () => {
+  const { changes } = groupPreview({ key: "glimmer madonna top", from: "REX Description", group: null, name: "Glimmer Madonna Top", handle: "glimmer-madonna-top" });
+  assert.deepEqual(changes[0].group, { key: "glimmer madonna top", id: null, handle: "glimmer-madonna-top", name: "Glimmer Madonna Top" });
+  assert.equal(changes[0].after, "Glimmer Madonna Top (a new group)");
+});
+
+test("a product already in a group stays in it", () => {
+  const ref = { id: GROUP_ID, handle: "60487-a", displayName: "60487A" };
+  const same = groupPreview({ key: "k", from: "Master Product Title", group: { id: GROUP_ID } }, inGroup(ref));
+  assert.equal(same.rows[0].action, "unchanged");
+  const other = groupPreview({ key: "k", from: "Master Product Title" }, inGroup(ref));
+  assert.equal(other.rows[0].action, "skip");
+  assert.equal(other.rows[0].reason, "Already in the group “60487A”, which Mouse leaves alone");
+  assert.equal(other.changes.length, 0);
+});
+
+test("the group row says why it can't be written", () => {
+  assert.match(groupPreview(null).rows[0].reason, /no Master Product Title/);
+  assert.equal(groupPreview({ key: "k", error: "Run the audit first" }).rows[0].reason, "Run the audit first");
+});
+
+test("group keys, names and handles", () => {
+  assert.equal(groupKey("  Glow Madrid  BLOGGER shirt "), "glow madrid blogger shirt");
+  assert.equal(groupName("GLOW LACE BLOGGER SHIRT"), "Glow Lace Blogger Shirt");
+  assert.equal(groupName("glow FRINGE HARLOW DRESS"), "glow FRINGE HARLOW DRESS");
+  assert.equal(groupHandle("Tencel/Linen Blogger Shirt"), "tencellinen-blogger-shirt");
+  assert.equal(groupHandle("Glow Madrid Blogger Shirt"), "glow-madrid-blogger-shirt");
+});
+
+test("the index sends a style to the group most of its colourways are in, and reports the rest", () => {
+  const g = (id, name) => ({ id, handle: name.toLowerCase(), name });
+  const index = buildIndex([
+    { master: "Glow Madrid Blogger Shirt", rex: null, group: g("1", "60487A") },
+    { master: null, rex: "GLOW MADRID BLOGGER SHIRT", group: g("1", "60487A") },
+    { master: "glow madrid blogger shirt", rex: null, group: g("2", "Glow Madrid") },
+    { master: "Layer Up Cami", rex: "Layer Up Cami", group: g("3", "Layer Up Cami") },
+    { master: "No group", rex: null, group: null },
+  ]);
+  assert.deepEqual(Object.keys(index.groups), ["glow madrid blogger shirt", "layer up cami"]);
+  assert.equal(index.groups["glow madrid blogger shirt"].name, "60487A");
+  assert.deepEqual(index.conflicts, [{ key: "glow madrid blogger shirt", groups: ["60487A (2)", "Glow Madrid (1)"] }]);
+  assert.deepEqual(
+    indexEntry({ master: null, identity: { value: '{"REX Description":"Layer Up Cami"}' }, relatedGroup: { reference: { id: "3", handle: "layer-up-cami", displayName: "Layer Up Cami" } } }),
+    { master: null, rex: "Layer Up Cami", group: { id: "3", handle: "layer-up-cami", name: "Layer Up Cami" } }
+  );
+});
+
+// ---------- Badges (a list of metaobject references) ----------
+const badgeDefinitions = {
+  product: [
+    {
+      namespace: "custom",
+      key: "product_badges",
+      name: "Product Badges",
+      type: "list.metaobject_reference",
+      choices: ["sale", "any-2-for-230"],
+      choiceLabels: { sale: "SALE", "any-2-for-230": "2 FOR $230" },
+      references: { sale: "gid://shopify/Metaobject/1", "any-2-for-230": "gid://shopify/Metaobject/2" },
+    },
+  ],
+  variant: [],
+};
+const badgeRules = [{ id: "b", sourceFieldId: "fldId5", target: null, mode: "rules", rules: [{ is: "Blogger", target: "product:metafield:custom.product_badges", value: "any-2-for-230" }] }];
+
+test("a badge rule adds the badge to the ones a product has, by id", () => {
+  const p = product();
+  // SALE, and a badge Mouse can't name (made since it last looked), both stay.
+  p.metafields["custom.product_badges"] = { type: "list.metaobject_reference", value: '["gid://shopify/Metaobject/1","gid://shopify/Metaobject/99"]' };
+  const { rows, changes } = ruleRows(ruleBox(["Blogger"], [], badgeRules), p, badgeRules, badgeDefinitions);
+  assert.deepEqual(rows[0].current, ["sale, gid://shopify/Metaobject/99"]);
+  assert.equal(changes[0].value, JSON.stringify(["gid://shopify/Metaobject/1", "gid://shopify/Metaobject/99", "gid://shopify/Metaobject/2"]));
+  // Already there: nothing to do.
+  p.metafields["custom.product_badges"].value = '["gid://shopify/Metaobject/2"]';
+  assert.equal(ruleRows(ruleBox(["Blogger"], [], badgeRules), p, badgeRules, badgeDefinitions).changes.length, 0);
+});
+
+test("a badge rule has to name one of the field's entries, and plain mappings can only add badges", () => {
+  const table = { fields: [{ id: "fldId5", name: "Sub-Category" }] };
+  const row = (value) => [{ id: "b", sourceFieldId: "fldId5", mode: "rules", rules: [{ is: "Blogger", target: "product:metafield:custom.product_badges", value }] }];
+  assert.equal(validateMappings(row("ANY-2-FOR-230"), table, badgeDefinitions).mappings[0].rules[0].value, "any-2-for-230");
+  assert.match(validateMappings(row("2-for-999"), table, badgeDefinitions).error, /isn't one of Product Badges's entries/);
+  const plain = [{ id: "p", sourceFieldId: "fldId5", target: "product:metafield:custom.product_badges", mode: "replace" }];
+  assert.match(validateMappings(plain, table, badgeDefinitions).error, /choose merge/);
 });
 
 // ---------- Preset choices ----------

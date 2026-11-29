@@ -7,7 +7,9 @@ import { getStore } from "@netlify/blobs";
 
 // Shopify grants whatever scopes are set on the app version in the Dev Dashboard, regardless of what's
 // asked for here, so change them there (then reconnect) and keep this list in step.
-const SCOPES = "write_products,write_product_listings,write_product_feeds";
+// write_metaobjects (related product groups, badges) and read_metaobject_definitions (which entries a
+// badge field takes) were added for batch 1 on 30 Nov.
+const SCOPES = "write_products,write_product_listings,write_product_feeds,write_metaobjects,read_metaobject_definitions";
 
 // Shopify keeps only one expiring token per app and store, so connecting from a second environment
 // (e.g. localhost) would disconnect the live site. Non-expiring tokens don't have that problem and are

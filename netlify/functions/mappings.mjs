@@ -107,6 +107,7 @@ function buildTargets(definitions) {
         modes: modesFor(kind),
         ruleable: owner === "product" && RULE_KINDS.has(kind),
         choices: d.choices ?? null,
+        choiceLabels: d.choiceLabels ?? null,
       };
     }),
   });

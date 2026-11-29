@@ -2,12 +2,14 @@ import { getStore } from "@netlify/blobs";
 import { BOX_TABLE_ID, getSchema, listRecordsPage } from "./airtable.mjs";
 import { BUILTINS, builtinTarget } from "./builtin-mappings.mjs";
 import { preview } from "./box-sync.mjs";
+import { INDEX_FIELDS, buildIndex, indexEntry, loadIndex, saveIndex } from "./groups.mjs";
 import { loadMappings, matchChoices } from "./mapping.mjs";
 import { getMetafieldDefinitions, graphql } from "./shopify.mjs";
 import { applyChanges } from "./shopify-products.mjs";
 
 // Jobs that work through the whole catalogue in the background (functions/backfill-background.mjs):
-//   audit               – read only: what Shopify holds now (old subcategory values, templates, bundle tags)
+//   audit               – reads what Shopify holds now (old subcategory values, templates, bundle tags) and
+//                         saves the index of which related product group each style is in (groups.mjs)
 //   group               – re-syncs every product a box with a REX Description matches: the related product
 //                         group, plus the Shopify fields asked for (`targets`: the template, tags,
 //                         subcategories…), from the mappings and rules saved in Mapping
@@ -104,14 +106,16 @@ async function auditStep(job, deadline) {
     state.templates = {};
     state.tags = {};
     state.products = 0;
+    state.grouped = [];
   }
+  state.grouped ??= [];
   const fields = state.metafields
     .map((m, i) => `m${i}: metafield(namespace: ${JSON.stringify(m.metafield.split(".")[0])}, key: ${JSON.stringify(m.metafield.split(".").slice(1).join("."))}) { value }`)
     .join(" ");
   // A query may cost 1000 points, and each product costs about one per metafield it asks for.
-  const pageSize = Math.max(10, Math.min(100, Math.floor(900 / (state.metafields.length + 3))));
+  const pageSize = Math.max(10, Math.min(100, Math.floor(900 / (state.metafields.length + 8))));
   const query = `query Audit($after: String) {
-    products(first: ${pageSize}, after: $after) { nodes { templateSuffix tags ${fields} } pageInfo { hasNextPage endCursor } }
+    products(first: ${pageSize}, after: $after) { nodes { templateSuffix tags ${fields} ${INDEX_FIELDS} } pageInfo { hasNextPage endCursor } }
   }`;
 
   while (Date.now() < deadline) {
@@ -123,6 +127,9 @@ async function auditStep(job, deadline) {
       state.metafields.forEach((m, i) => {
         for (const item of metafieldItems(p[`m${i}`]?.value)) count(m.values, item);
       });
+      // Only the products in a group, with a style to go by, make the index.
+      const entry = indexEntry(p);
+      if (entry.group && (entry.master || entry.rex)) state.grouped.push(entry);
     }
     state.cursor = data.products.pageInfo.hasNextPage ? data.products.pageInfo.endCursor : null;
     if (!state.cursor || (await stopRequested(job))) break;
@@ -131,8 +138,12 @@ async function auditStep(job, deadline) {
 
   // Most used first, so the report reads top-down.
   const sorted = (counts) => Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([value, n]) => ({ value, products: n }));
+  const index = buildIndex(state.grouped);
+  // A dry run of nothing: the audit only reads, but the index it makes is what the group sync goes by.
+  await saveIndex(index);
   job.result = {
     products: state.products,
+    groupIndex: { styles: Object.keys(index.groups).length, conflicts: index.conflicts.length },
     templates: sorted(state.templates),
     tags: sorted(state.tags),
     metafields: state.metafields.map(({ values, ...m }) => ({ ...m, values: sorted(values) })),
@@ -140,6 +151,8 @@ async function auditStep(job, deadline) {
   for (const m of job.result.metafields) for (const v of m.values) note(job.report, "value", { field: m.metafield, after: v.value, detail: `${v.products} products` });
   for (const v of job.result.templates) note(job.report, "template", { after: v.value, detail: `${v.products} products` });
   for (const v of job.result.tags) note(job.report, "tag", { after: v.value, detail: `${v.products} products` });
+  // Styles whose colourways are in more than one group: the most used one is what new colourways join.
+  for (const c of index.conflicts) note(job.report, "group conflict", { field: c.key, detail: c.groups.join(" · ") });
   return true;
 }
 
@@ -171,6 +184,9 @@ async function groupStep(job, deadline) {
   state.seenColourways ??= [];
   state.seenProducts ??= [];
   state.doneRecords ??= [];
+  if (!state.offset && state.doneRecords.length === 0 && !(await loadIndex(true))) {
+    throw new Error("Run the audit first: it makes the index of Motto's existing groups that new colourways join");
+  }
   const colourways = new Set(state.seenColourways);
   const products = new Set(state.seenProducts);
   // Boxes already dealt with, so a page that's fetched again (after a stop, or a restart) isn't done twice.

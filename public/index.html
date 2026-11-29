@@ -117,7 +117,7 @@
         <div><dt>Merge</dt><dd>Add to what's in Shopify, e.g. extra tags. Text is appended. Nothing is added twice. In a JSON metafield, keys are added or updated and the rest are kept.</dd></div>
         <div><dt>Replace</dt><dd>Overwrite the Shopify value.</dd></div>
         <div><dt>New</dt><dd>Only fill the field if it's empty in Shopify.</dd></div>
-        <div><dt>Rules</dt><dd>If the Airtable field holds a value, write another value to the Shopify field you choose, e.g. if Sub-Category is Blogger, set the theme template to blogger-shirt and add a bundle tag. Rules that write to the new subcategories also serve as the table for migrating old subcategory values on the Backfill page.</dd></div>
+        <div><dt>Rules</dt><dd>If the Airtable field holds a value, write another value to the Shopify field you choose, e.g. if Sub-Category is Blogger, set the theme template to blogger-shirt and add the badge any-2-for-230 to Product Badges. Badges and tags are only added, never removed. Rules that write to the new subcategories also serve as the table for migrating old subcategory values on the Backfill page.</dd></div>
       </dl>
       <p class="subdued">A JSON metafield can take any number of Airtable fields: map each one to it and they are saved together as a single object, keyed by Airtable field name. Empty fields are left out.</p>
       <p class="subdued">A mapping to Tags can have a prefix, which is put in front of each tag it adds: with the prefix “ReviewGroup: ”, the value 10511 becomes the tag “ReviewGroup: 10511”.</p>
@@ -145,7 +145,7 @@
       <div class="backfill-forms">
         <form class="backfill-card" id="backfill-audit">
           <h2 class="h5">Audit Shopify</h2>
-          <p class="subdued">Reads every product and changes nothing. Counts the templates in use, tags that look like bundle tags, and the values held in subcategory, group and bundle metafields.</p>
+          <p class="subdued">Reads every product and changes nothing in Shopify. Counts the templates in use, tags that look like bundle tags, and the values held in subcategory, group and bundle metafields. It also notes which related product group each style's colourways are in, so new colourways join the same group: run it before the first group re-sync, and again if groups are changed by hand.</p>
           <div class="backfill-card__actions"><button class="button" type="submit">Run audit</button></div>
         </form>
 
@@ -165,7 +165,7 @@
           <p class="subdued">Copies the values in the old subcategory metafield into the new one, through the rules on the Mapping page that write to the new one: an old value that matches a rule's Airtable value becomes that rule's value. Values already in the new metafield are kept, and the old one isn't changed. Old values with no rule are listed in the report.</p>
           <label class="field">
             <span class="field__label">Old metafield (namespace.key; separate several with commas)</span>
-            <input name="from" placeholder="custom.subcategory" autocomplete="off" spellcheck="false" list="backfill-metafields" required>
+            <input name="from" value="custom.sub_categories, custom.subcategories" autocomplete="off" spellcheck="false" list="backfill-metafields" required>
           </label>
           <label class="field">
             <span class="field__label">New metafield (a list of single line text with preset choices)</span>

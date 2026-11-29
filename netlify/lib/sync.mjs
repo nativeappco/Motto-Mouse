@@ -17,6 +17,7 @@ const METAFIELD_TYPES = new Set([
   "boolean",
   "money",
   "list.single_line_text_field",
+  "list.metaobject_reference",
 ]);
 
 // The metafields ("namespace.key") the mappings write to, so only those are fetched from Shopify.
@@ -37,6 +38,11 @@ function current(subject, target) {
     const raw = subject.metafields[`${target.namespace}.${target.key}`]?.value;
     if (raw == null) return null;
     try {
+      // Entries are stored by id and shown (and matched by rules) by handle; one Mouse can't name stays an id.
+      if (target.kind === "reference-list") {
+        const handles = new Map(Object.entries(target.references ?? {}).map(([h, id]) => [id, h]));
+        return JSON.parse(raw).map((id) => handles.get(id) ?? id);
+      }
       if (target.kind === "list" || target.kind === "json") return JSON.parse(raw);
       if (target.kind === "money") return Number(JSON.parse(raw).amount).toFixed(2);
     } catch {
@@ -61,7 +67,9 @@ function rejected(target, value) {
 }
 
 // The string metafieldsSet expects for a value.
-function serialise(value, type, currency) {
+function serialise(value, target, currency) {
+  const type = target.metafieldType;
+  if (target.kind === "reference-list") return JSON.stringify(value.map((v) => target.references?.[v] ?? v));
   if (type.startsWith("list.") || type === "json") return JSON.stringify(value);
   if (type === "money") return JSON.stringify({ amount: value, currency_code: currency });
   return String(value);
@@ -97,6 +105,38 @@ function combine(sources) {
   return { object, reasons };
 }
 
+// The related product group row (see groups.mjs). `group` is what box-sync.mjs found for the product's style:
+// { key, from (the field it came from), group (an existing one) | name and handle (a new one) | error }.
+// A product already in a group stays in it.
+function groupRow(row, group, product, target, targetId) {
+  const ref = product.metafields[`${target.namespace}.${target.key}`]?.reference ?? null;
+  const base = { ...row, sources: [group?.from ?? "Master Product Title or REX Description"], current: ref ? [ref.displayName] : [], next: [], changing: 0, of: 1 };
+  const skip = (reason) => ({ row: { ...base, action: "skip", reason } });
+  if (ref) {
+    if (group?.group && group.group.id === ref.id) return { row: { ...base, action: "unchanged", reason: null } };
+    return skip(`Already in the group “${ref.displayName}”, which Mouse leaves alone`);
+  }
+  if (!group) return skip("The product has no Master Product Title, and the box no REX Description");
+  if (group.error) return skip(group.error);
+  const to = group.group ?? { id: null, handle: group.handle, name: group.name };
+  const after = group.group ? to.name : `${to.name} (a new group)`;
+  return {
+    row: { ...base, action: "set", reason: null, next: [after], changing: 1 },
+    change: {
+      target: targetId,
+      owner: "product",
+      ownerId: product.id,
+      type: "group",
+      namespace: target.namespace,
+      key: target.key,
+      group: { key: group.key, id: to.id, handle: to.handle, name: to.name },
+      value: to.handle,
+      before: null,
+      after,
+    },
+  };
+}
+
 // ---------- Preview ----------
 // Returns { rows, changes, changeCount, fingerprint }.
 // rows are for showing to the user (one per Shopify field); changes are what applyChanges (shopify-products.mjs) writes.
@@ -130,6 +170,16 @@ export function buildPreview(record, product, mappings, definitions) {
     }
     if (builtin && target.metafieldType !== builtin.type) {
       skip(`${target.namespace}.${target.key} is a ${target.metafieldType} metafield in Shopify, and has to be ${builtin.type}`);
+      continue;
+    }
+    if (builtin?.group) {
+      const result = groupRow(row, record.group, product, target, targetId);
+      rows.push(result.row);
+      if (result.change) changes.push(result.change);
+      continue;
+    }
+    if (target.kind === "reference-list" && !target.references) {
+      skip("Mouse can't read the entries this metafield takes yet: reconnect Shopify with the metaobject scopes, then refresh");
       continue;
     }
     if (target.type === "metafield" && !METAFIELD_TYPES.has(target.metafieldType)) {
@@ -174,7 +224,10 @@ export function buildPreview(record, product, mappings, definitions) {
           if (incoming != null && m.replaces && value != null && value !== "" && !m.replaces.includes(value)) {
             return reasons.push(`Already set to “${value}” in Shopify, which Mouse leaves alone`);
           }
-          const result = applyMode(m.mode, target.kind, value, incoming);
+          // Rules only ever add metaobject entries (badges), like tags.
+          const kind = target.kind === "reference-list" ? "list" : target.kind;
+          const mode = target.kind === "reference-list" ? "merge" : m.mode;
+          const result = applyMode(mode, kind, value, incoming);
           if (result.action === "set") {
             value = result.value;
             changed = true;
@@ -196,7 +249,7 @@ export function buildPreview(record, product, mappings, definitions) {
               namespace: target.namespace,
               key: target.key,
               metafieldType: target.metafieldType,
-              value: serialise(value, target.metafieldType, product.currency),
+              value: serialise(value, target, product.currency),
             }),
         before: display(before),
         after: display(value),

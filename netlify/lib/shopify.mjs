@@ -63,7 +63,7 @@ async function fetchDefinitions(ownerType) {
     out.push(...page.nodes);
     after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
   } while (after);
-  return out.map((d) => ({
+  const defs = out.map((d) => ({
     id: d.id,
     name: d.name,
     namespace: d.namespace,
@@ -74,6 +74,37 @@ async function fetchDefinitions(ownerType) {
     // "choices" validation holds the allowed values for a text metafield with a preset list.
     choices: parseChoices(d.validations),
   }));
+  // A list of metaobject references (e.g. product badges) can be written to by rules, which name an entry by
+  // its handle; its entries stand in as the choices.
+  await Promise.all(
+    out.map(async (d, i) => {
+      if (d.type.name !== "list.metaobject_reference") return;
+      const definitionId = d.validations?.find((v) => v.name === "metaobject_definition_id")?.value;
+      if (definitionId) Object.assign(defs[i], await metaobjectChoices(definitionId));
+    })
+  );
+  return defs;
+}
+
+// The entries of a metaobject definition as { choices (handles), choiceLabels, references: { handle: id } }.
+// Needs the read_metaobject_definitions and read_metaobjects scopes; without them the field just has no choices.
+async function metaobjectChoices(definitionId) {
+  try {
+    const data = await graphql(
+      `query Entries($id: ID!) { metaobjectDefinition(id: $id) { type metaobjects(first: 250) { nodes { id handle displayName } } } }`,
+      { id: definitionId }
+    );
+    const nodes = data.metaobjectDefinition?.metaobjects.nodes ?? [];
+    return {
+      metaobjectType: data.metaobjectDefinition?.type ?? null,
+      choices: nodes.map((n) => n.handle),
+      choiceLabels: Object.fromEntries(nodes.map((n) => [n.handle, n.displayName])),
+      references: Object.fromEntries(nodes.map((n) => [n.handle, n.id])),
+    };
+  } catch (err) {
+    console.error(`[shopify] metaobject entries for ${definitionId}`, err.message);
+    return { metaobjectType: null, choices: null, references: null, referenceError: "Mouse can't read metaobjects yet (reconnect Shopify with the metaobject scopes)" };
+  }
 }
 
 function parseChoices(validations) {

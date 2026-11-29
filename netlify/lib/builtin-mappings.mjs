@@ -36,14 +36,15 @@ export const BUILTINS = [
   { key: "techpack_bom", name: "Tech pack: BOM", type: "multi_line_text_field", source: "extract:tech-pack#bom" },
   { key: "techpack_care_label", name: "Tech pack: Care label", type: "multi_line_text_field", source: "extract:tech-pack#care" },
   { key: "techpack_measurements", name: "Tech pack: Measurements", type: "multi_line_text_field", source: "extract:tech-pack#measurements" },
-  // Every colourway of a style has the same REX Description, so the theme can find a product's other colours
-  // (swatches, filters, collections) by this value. A new colourway joins its group without touching the others.
+  // The group of colourways the theme links a product to (see groups.mjs). The style is the product's Master
+  // Product Title (mmm.master_description) or, without one, the box's REX Description.
   {
     namespace: "custom",
     key: "related_product_group",
     name: "Related product group",
-    type: "single_line_text_field",
+    type: "metaobject_reference",
     fields: ["REX Description"],
+    group: true,
   },
 ];
 
@@ -85,9 +86,10 @@ export function addFirstOfFields(record, sourceIds) {
 // a list (tags, list metafields) gets the value of every rule met, any other field the first one's.
 const RULES = "rules:";
 
-// Rules only ever add tags; a template is only changed from the default or another rule's template (so one chosen
-// by hand stays); anything else is overwritten.
-export const ruleWriteMode = (target) => (target === "product:tags" ? "merge" : "replace");
+// Rules only ever add tags and metaobject entries (badges); a template is only changed from the default or
+// another rule's template (so one chosen by hand stays); anything else is overwritten. Without the kind (it needs
+// the definitions), a metaobject list is told apart when the rule is applied (sync.mjs).
+export const ruleWriteMode = (target, kind) => (target === "product:tags" || kind === "reference-list" ? "merge" : "replace");
 const GUARDED = new Set(["product:templateSuffix"]);
 
 // Every Shopify field a saved mapping writes to (a rules row can write to several).
@@ -160,7 +162,7 @@ export function builtinMappings(table) {
       sourceFieldId,
       target: builtinTarget(b),
       mode: "replace",
-      builtin: { name: b.name, type: b.type },
+      builtin: { name: b.name, type: b.type, ...(b.group && { group: true }) },
     }));
   });
 }

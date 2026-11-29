@@ -934,7 +934,7 @@ function renderBuiltIn(builtIn) {
     ...(builtIn.length
       ? [
           el("h2", { class: "h5 settings-heading" }, "Built-in mappings"),
-          el("p", { class: "subdued" }, "Always sent to Shopify, overwriting what's there: the source data Product Pelican writes from, and the group the theme links colourways by. Each needs a product metafield definition in Shopify with the namespace, key and type shown."),
+          el("p", { class: "subdued" }, "Always sent to Shopify: the source data Product Pelican writes from (overwriting what's there), and the related product group the theme links colourways by. A product joins the group its style's other colourways are in (a new one only if there is none), and a product already in a group stays there. Each needs a product metafield definition in Shopify with the namespace, key and type shown."),
           el("table", { class: "sync-table builtin-table" }, [
             el("thead", {}, el("tr", {}, ["Shopify metafield", "Sent from", "Status"].map((h) => el("th", { scope: "col" }, h)))),
             el("tbody", {}, builtIn.map((b) =>
@@ -1086,7 +1086,11 @@ function renderRuleLines(row, index) {
 
     // A metafield with preset choices (and the template's own field) suggests its values.
     const valueList = known?.choices?.length ? `rule-value-${row.id}-${j}` : null;
-    const placeholder = known?.id === "product:tags" ? "Tag to add" : known?.id === "product:templateSuffix" ? "Template name, e.g. blogger-shirt" : "Value";
+    const placeholder =
+      known?.id === "product:tags" ? "Tag to add"
+        : known?.id === "product:templateSuffix" ? "Template name, e.g. blogger-shirt"
+          : known?.kind === "reference-list" ? "Entry handle, e.g. any-2-for-230"
+            : "Value";
     const value = el("input", { type: "text", value: rule.value, placeholder, list: valueList, maxlength: "255", "aria-label": `${label} value` });
     value.addEventListener("input", () => { rule.value = value.value; updateMappingBar(); });
 
@@ -1104,7 +1108,7 @@ function renderRuleLines(row, index) {
       el("span", { class: "rule-line__word" }, "="),
       value,
       remove,
-      valueList ? el("datalist", { id: valueList }, known.choices.map((c) => el("option", { value: c }))) : null,
+      valueList ? el("datalist", { id: valueList }, known.choices.map((c) => el("option", { value: c }, known.choiceLabels?.[c] ?? ""))) : null,
     ]);
   });
 
@@ -1121,7 +1125,7 @@ function renderRuleLines(row, index) {
     el("div", { class: "rule-line rule-line--head", "aria-hidden": "true" }, [el("span", {}, ""), el("span", {}, "Airtable value"), el("span", {}, ""), el("span", {}, "Map to"), el("span", {}, ""), el("span", {}, "Value"), el("span", {}, "")]),
     ...lines,
     airtableList ? el("datalist", { id: airtableList }, source.choices.map((c) => el("option", { value: c }))) : null,
-    el("div", { class: "mapping-rules__foot" }, [add, el("small", { class: "muted" }, "Values match whatever their case. Tags are only added; a template is only changed from the default or another rule's template; other fields are overwritten. A list field gets the value of every rule met, any other field the first one's.")]),
+    el("div", { class: "mapping-rules__foot" }, [add, el("small", { class: "muted" }, "Values match whatever their case. Tags and badges (metaobject entries) are only added; a template is only changed from the default or another rule's template; other fields are overwritten. A list field gets the value of every rule met, any other field the first one's.")]),
   ]);
 }
 

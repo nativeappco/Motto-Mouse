@@ -12,13 +12,15 @@ import { metafieldKind, nativeField } from "./shopify-fields.mjs";
 export const MODES = ["merge", "replace", "new"];
 
 // The kinds of Shopify field a rule can write its value to.
-export const RULE_KINDS = new Set(["text", "list", "multiline"]);
+export const RULE_KINDS = new Set(["text", "list", "multiline", "reference-list"]);
 const MAX_RULES = 300;
 
 // Kinds where appending is meaningful. Everything else is a single value, so only replace/new apply.
 const MERGEABLE = new Set(["list", "text", "multiline", "html"]);
 
 export function modesFor(kind) {
+  // Entries (badges) are only ever added, so other apps' and Motto's own stay.
+  if (kind === "reference-list") return ["merge"];
   return MERGEABLE.has(kind) || kind === "json" ? MODES : ["replace", "new"];
 }
 
@@ -48,6 +50,8 @@ export function resolveTarget(target, definitions) {
     kind: metafieldKind(def.type),
     metafieldType: def.type,
     choices: def.choices,
+    references: def.references ?? null,
+    choiceLabels: def.choiceLabels ?? null,
   };
 }
 
@@ -110,7 +114,7 @@ export function validateMappings(input, table, definitions) {
         const rows = byTarget.get(r.target);
         const entry = rows.find((x) => x.rules);
         if (entry) entry.row = [...entry.rowSet.add(i + 1)].join(", ");
-        else rows.push({ row: i + 1, rowSet: new Set([i + 1]), mode: ruleWriteMode(r.target), label: r.label, kind: r.kind, rules: true });
+        else rows.push({ row: i + 1, rowSet: new Set([i + 1]), mode: ruleWriteMode(r.target, r.kind), label: r.label, kind: r.kind, rules: true });
       }
       continue;
     }
@@ -181,9 +185,12 @@ function validateRules(input, definitions, row) {
     if (!RULE_KINDS.has(target.kind)) return { error: `${at}: a rule can't write to ${target.label}; choose a text or list field` };
     if (!value || value.length > 255) return { error: `${at}: enter the value for ${target.label} (up to 255 characters)` };
     if (target.kind === "list" && /[,\n]/.test(value)) return { error: `${at}: one value per rule; add another rule for a second value` };
+    if (target.kind === "reference-list" && !target.choices) {
+      return { error: `${at}: Mouse can't read the entries ${target.label} takes yet; reconnect Shopify and refresh` };
+    }
     if (target.choices?.length) {
       const [choice] = matchChoices([value], target.choices).items;
-      if (!choice) return { error: `${at}: “${value}” isn't one of ${target.label}'s choices in Shopify` };
+      if (!choice) return { error: `${at}: “${value}” isn't one of ${target.label}'s ${target.kind === "reference-list" ? "entries" : "choices"} in Shopify` };
       value = choice;
     }
     rules.push({ is, target: r.target, value, label: target.label, kind: target.kind });
@@ -198,6 +205,7 @@ export function coerce(value, kind, choices = null) {
   const parts = flatten(value);
   if (parts.length === 0) return null;
   switch (kind) {
+    case "reference-list":
     case "list": {
       let items = listItems(parts);
       // A list metafield with a preset list of choices only takes those, spelled as Shopify has them.

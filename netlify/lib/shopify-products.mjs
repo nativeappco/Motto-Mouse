@@ -1,3 +1,4 @@
+import { joinGroup } from "./groups.mjs";
 import { graphql } from "./shopify.mjs";
 import { shopDomain } from "./shopify-auth.mjs";
 import { PRODUCT_FIELDS, VARIANT_FIELDS } from "./shopify-fields.mjs";
@@ -89,7 +90,7 @@ function metafieldMap(connection) {
   const out = {};
   // With a `keys` filter Shopify returns the key as "namespace.key".
   for (const m of connection?.nodes ?? []) {
-    out[m.key.includes(".") ? m.key : `${m.namespace}.${m.key}`] = { type: m.type, value: m.value };
+    out[m.key.includes(".") ? m.key : `${m.namespace}.${m.key}`] = { type: m.type, value: m.value, reference: m.reference ?? null };
   }
   return out;
 }
@@ -97,7 +98,8 @@ function metafieldMap(connection) {
 // Loads the current values of every native field, plus the metafields named in `keys` ("namespace.key").
 export async function loadProduct(id, { keys = [], variantKeys = [] } = {}) {
   // Metafields are only selected (and their variables only declared) when some are mapped.
-  const metafields = (n, arg) => (n ? `metafields(first: ${n}, keys: $${arg}) { nodes { namespace key type value } }` : "");
+  const metafields = (n, arg) =>
+    n ? `metafields(first: ${n}, keys: $${arg}) { nodes { namespace key type value reference { ... on Metaobject { id handle displayName } } } }` : "";
   const declare = (n, arg) => (n ? `$${arg}: [String!], ` : "");
   const variables = { id, ...(keys.length && { keys }), ...(variantKeys.length && { variantKeys }) };
   // A query may cost at most 1000 points, and each variant costs roughly one point per nested field.
@@ -195,6 +197,16 @@ export function buildRequests(productId, changes) {
     });
   }
 
+  // A product joins its related product group in several steps (groups.mjs), each its own request.
+  for (const c of changes.filter((x) => x.type === "group")) {
+    requests.push({
+      name: "metaobjectUpsert + metafieldsSet",
+      variables: { group: c.group, productId: c.ownerId, metafield: `${c.namespace}.${c.key}` },
+      changes: [c],
+      run: () => joinGroup(c),
+    });
+  }
+
   // metafieldsSet takes 25 at a time and saves none of them if any one is rejected.
   const metafields = changes.filter((c) => c.type === "metafield");
   for (let i = 0; i < metafields.length; i += 25) {
@@ -224,7 +236,7 @@ export async function applyChanges(productId, changes, { dryRun = false } = {}) 
     let error = null;
     if (!dryRun) {
       try {
-        const errors = request.errors(await graphql(request.query, request.variables));
+        const errors = request.run ? await request.run() : request.errors(await graphql(request.query, request.variables));
         if (errors.length) error = messages(errors);
       } catch (err) {
         error = err.message;

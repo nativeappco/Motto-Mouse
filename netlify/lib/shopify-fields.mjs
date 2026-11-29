@@ -39,6 +39,8 @@ export function nativeField(owner, key) {
 
 // Map a metafield definition type (e.g. "list.single_line_text_field") to a value kind.
 export function metafieldKind(type) {
+  // Rules add entries (badges) to these by handle; Mouse writes the entry's id.
+  if (type === "list.metaobject_reference") return "reference-list";
   if (type.startsWith("list.")) return "list";
   switch (type) {
     case "single_line_text_field":
