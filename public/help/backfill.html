@@ -21,7 +21,11 @@
       <span class="brand__product">Mouse help</span>
     </a>
     <nav class="header-actions">
-      <a class="nav-link" href="/#/backfill">Open Mouse</a>
+      <a class="nav-link" href="/#/lookup">Lookup</a>
+      <a class="nav-link" href="/#/mapping">Mapping</a>
+      <a class="nav-link" href="/#/backfill">Backfill</a>
+      <a class="nav-link" href="/#/settings">Settings</a>
+      <a class="nav-link" href="/help/" aria-current="page">Help</a>
     </nav>
   </header>
 
@@ -46,13 +50,15 @@
       <p><strong>Read only.</strong> Scans every product and tells you what's what:</p>
       <ul><li>How many use each theme template</li><li>Which styles have colourways split across different groups (so swatches won't line up)</li><li>What's missing or out of whack</li></ul>
       <figure class="help-shot"><img src="images/backfill-audit.jpg" alt="Audit report" width="800" height="500" loading="lazy"></figure>
-      <p>Run it first. Run it again after any big change. It costs nothing.</p>
+      <p>Run it first. Re-sync won't start until the audit has recorded which group each style's colourways are in, so new colourways join the right one. Run it again after any big change, or after anyone moves products between groups by hand. It costs nothing.</p>
       <h2 id="2-re-sync-existing-products" class="help-h2">2. Re-sync existing products</h2>
       <p>Pushes your current mappings onto products that already exist.</p>
+      <ul><li>Tick the fields to write: template, tags, badges, colour, subcategories and so on. Rules are included. Tech pack fields are never re-synced.</li><li>It works through every box with a REX Description, newest first. Only the newest box of each colourway is used.</li></ul>
       <ul><li><strong>Dry run is on by default.</strong> It works out every change and gives you a CSV report, but writes nothing.</li><li>Read the report. Check the conflicts list from the audit.</li><li>Happy? Untick dry run and do the real run.</li><li><strong>Stop</strong> any time. <strong>Resume</strong> picks up where it left off.</li><li>Only one job runs at a time.</li></ul>
       <p>The real run writes to live products. Always dry run first. Always.</p>
       <h2 id="3-migrate-old-subcategories" class="help-h2">3. Migrate old subcategories</h2>
-      <p>Moves the old subcategory fields (<code>custom.sub_categories</code>, <code>custom.subcategories</code>) onto the new setup. The form is pre-filled with both fields, so you normally just hit run.</p>
+      <p>Moves the values in the old subcategory fields (<code>custom.sub_categories</code>, <code>custom.subcategories</code>) into the new subcategory field. Both old fields are filled in for you; pick the new field, then run.</p>
+      <p>The translation comes from the Rules on the Mapping page that write to the new field. An old value that matches a rule's Airtable value becomes that rule's value. Values already in the new field are kept, the old fields aren't changed, and old values with no rule are listed in the report.</p>
       <p>Waiting on Motto to confirm the final subcategory list before this one goes live.</p>
 
       <nav class="help-pager" aria-label="Previous and next page">

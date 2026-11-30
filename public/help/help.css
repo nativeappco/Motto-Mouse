@@ -89,3 +89,8 @@
   .help-nav__toc { display: none; }
   .help-table td:first-child { white-space: normal; }
 }
+
+/* Five header links don't fit a phone in one row: let them wrap rather than run off the edge. */
+@media (max-width: 40em) {
+  .site-header .header-actions { flex-wrap: wrap; justify-content: flex-start; gap: var(--gap-xs) var(--gap-lg); }
+}

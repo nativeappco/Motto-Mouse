@@ -16,11 +16,14 @@ Three tools, use them in this order.
 
 ![Audit report](images/backfill-audit.jpg)
 
-Run it first. Run it again after any big change. It costs nothing.
+Run it first. Re-sync won't start until the audit has recorded which group each style's colourways are in, so new colourways join the right one. Run it again after any big change, or after anyone moves products between groups by hand. It costs nothing.
 
 ## 2. Re-sync existing products
 
 Pushes your current mappings onto products that already exist.
+
+- Tick the fields to write: template, tags, badges, colour, subcategories and so on. Rules are included. Tech pack fields are never re-synced.
+- It works through every box with a REX Description, newest first. Only the newest box of each colourway is used.
 
 - **Dry run is on by default.** It works out every change and gives you a CSV report, but writes nothing.
 - Read the report. Check the conflicts list from the audit.
@@ -32,6 +35,8 @@ The real run writes to live products. Always dry run first. Always.
 
 ## 3. Migrate old subcategories
 
-Moves the old subcategory fields (`custom.sub_categories`, `custom.subcategories`) onto the new setup. The form is pre-filled with both fields, so you normally just hit run.
+Moves the values in the old subcategory fields (`custom.sub_categories`, `custom.subcategories`) into the new subcategory field. Both old fields are filled in for you; pick the new field, then run.
+
+The translation comes from the Rules on the Mapping page that write to the new field. An old value that matches a rule's Airtable value becomes that rule's value. Values already in the new field are kept, the old fields aren't changed, and old values with no rule are listed in the report.
 
 Waiting on Motto to confirm the final subcategory list before this one goes live.

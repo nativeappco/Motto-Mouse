@@ -19,6 +19,8 @@ const PAGES = [
   { src: "backfill.md", out: "backfill.html" },
   { src: "settings.md", out: "settings.html" },
 ];
+// The app's own pages, linked from the header as in Mouse.
+const APP_PAGES = ["Lookup", "Mapping", "Backfill", "Settings"];
 const OUT_FOR = Object.fromEntries(PAGES.map((p) => [p.src, p.out]));
 
 const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -128,7 +130,6 @@ function layout(page, pages, i) {
     prev ? `<a class="help-pager__prev" href="${prev.out}"><span class="h5">Previous</span>${escape(prev.nav)}</a>` : "<span></span>",
     next ? `<a class="help-pager__next" href="${next.out}"><span class="h5">Next</span>${escape(next.nav)}</a>` : "<span></span>",
   ].join("\n        ");
-  const appRoute = page.src === "README.md" ? "#/lookup" : `#/${page.src.replace(".md", "")}`;
 
   return `<!doctype html>
 <html lang="en">
@@ -153,7 +154,8 @@ function layout(page, pages, i) {
       <span class="brand__product">Mouse help</span>
     </a>
     <nav class="header-actions">
-      <a class="nav-link" href="/${appRoute}">Open Mouse</a>
+      ${APP_PAGES.map((p) => `<a class="nav-link" href="/#/${p.toLowerCase()}">${p}</a>`).join("\n      ")}
+      <a class="nav-link" href="/help/" aria-current="page">Help</a>
     </nav>
   </header>
 

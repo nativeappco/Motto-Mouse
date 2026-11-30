@@ -23,9 +23,25 @@ Rules are the "if this, then that" mapping. Real examples running now:
 
 - Fabric Tag is **Tencel Basic**, **Tencel/Linen** or **Tencel Denim** → theme template **tencel-template**
 - Sub-Category is **Blogger** → theme template **blogger-shirt**
-- Blogger → Product Badges **2 for $230** (once the new code is live; badges add only, they never remove one that's already there)
+- Sub-Category is **Blogger** → Product Badges **2 for $230** (`any-2-for-230`)
 
-Add a row per value.
+Add a row per value. Values match whatever their case. Mouse checks each rule when you save: the value has to be one Shopify already knows, like an existing template, badge or subcategory choice.
+
+## Templates
+
+Template rules set the product page template, eg **blogger-shirt** for Blogger products. A rule only changes the default template or one another rule set. A template someone picked by hand, like a pre-order page, is left alone.
+
+## Badges
+
+Badge rules add a badge from the Product Badges list. Badges are only ever added. Mouse never removes one that's already on a product, including sale badges.
+
+## Colour filter
+
+The **COLOURWAY** mapping fills **Colour [filter]**, the field behind the colour filter and its swatches on the site. It uses Shopify's existing Color list (Black, Brown, Gold, Navy, Print, Stripe and so on), so the filter keeps working as it does now.
+
+- Mouse matches the colourway to a colour by name, whatever the case. **GOLD** becomes **Gold**.
+- Colours are only added, never removed.
+- A colourway that isn't on the list, like **CHOC**, is skipped and the preview says why. To fill those, add a Rules row on COLOURWAY, eg **CHOC** → **brown**.
 
 ## Tag prefix
 
@@ -45,10 +61,16 @@ These are wired in and you don't need to set them up:
 
 - **Source data** (identity, fabric, sizing) into `mmm.source_*` metafields
 - **Tech pack fields** into `techpack_*` metafields
-- **Related product group.** Links every colourway of a style together so the product page can show the swatches. Mouse finds the style's existing group and adds the product to it, or creates a new one. Groups someone built by hand are never changed.
+- **Related product group.** Links every colourway of a style so the product page can show its other colours. Mouse finds the group the style's other colourways are in and adds the product to it. Only a style with no group gets a new one. A product that's already in a group is never moved.
+
+The style is the product's Master Product Title, or the box's REX Description if there isn't one.
 
 <!-- TODO: this screenshot is from before the group fix went live. Retake after deploy. -->
 
 ## Save
 
 Nothing applies until you hit **Save**. After that it's used on every sync, new products and re-syncs.
+
+## Shopify connection
+
+If Mouse's Shopify connection is missing a permission it needs, a notice at the top of Mapping names it. A store admin clicks **Reconnect Shopify** and approves. Until then, groups, badges and colours can't be written.

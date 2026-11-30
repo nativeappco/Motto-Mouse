@@ -21,7 +21,11 @@
       <span class="brand__product">Mouse help</span>
     </a>
     <nav class="header-actions">
-      <a class="nav-link" href="/#/mapping">Open Mouse</a>
+      <a class="nav-link" href="/#/lookup">Lookup</a>
+      <a class="nav-link" href="/#/mapping">Mapping</a>
+      <a class="nav-link" href="/#/backfill">Backfill</a>
+      <a class="nav-link" href="/#/settings">Settings</a>
+      <a class="nav-link" href="/help/" aria-current="page">Help</a>
     </nav>
   </header>
 
@@ -31,7 +35,7 @@
       <ol>
           <li><a href="index.html">Getting started</a></li>
           <li><a href="lookup.html">Lookup</a></li>
-          <li><a href="mapping.html" aria-current="page">Mapping</a><ul class="help-nav__toc"><li><a href="#the-four-modes">The four modes</a></li><li><a href="#rules">Rules</a></li><li><a href="#tag-prefix">Tag prefix</a></li><li><a href="#json-metafields">JSON metafields</a></li><li><a href="#built-in-mappings">Built-in mappings</a></li><li><a href="#save">Save</a></li></ul></li>
+          <li><a href="mapping.html" aria-current="page">Mapping</a><ul class="help-nav__toc"><li><a href="#the-four-modes">The four modes</a></li><li><a href="#rules">Rules</a></li><li><a href="#templates">Templates</a></li><li><a href="#badges">Badges</a></li><li><a href="#colour-filter">Colour filter</a></li><li><a href="#tag-prefix">Tag prefix</a></li><li><a href="#json-metafields">JSON metafields</a></li><li><a href="#built-in-mappings">Built-in mappings</a></li><li><a href="#save">Save</a></li><li><a href="#shopify-connection">Shopify connection</a></li></ul></li>
           <li><a href="backfill.html">Backfill</a></li>
           <li><a href="settings.html">Settings</a></li>
       </ol>
@@ -47,8 +51,15 @@
       <h2 id="rules" class="help-h2">Rules</h2>
       <figure class="help-shot"><img src="images/mapping-rules.jpg" alt="Rules mode" width="800" height="500" loading="lazy"></figure>
       <p>Rules are the &quot;if this, then that&quot; mapping. Real examples running now:</p>
-      <ul><li>Fabric Tag is <strong>Tencel Basic</strong>, <strong>Tencel/Linen</strong> or <strong>Tencel Denim</strong> → theme template <strong>tencel-template</strong></li><li>Sub-Category is <strong>Blogger</strong> → theme template <strong>blogger-shirt</strong></li><li>Blogger → Product Badges <strong>2 for $230</strong> (once the new code is live; badges add only, they never remove one that's already there)</li></ul>
-      <p>Add a row per value.</p>
+      <ul><li>Fabric Tag is <strong>Tencel Basic</strong>, <strong>Tencel/Linen</strong> or <strong>Tencel Denim</strong> → theme template <strong>tencel-template</strong></li><li>Sub-Category is <strong>Blogger</strong> → theme template <strong>blogger-shirt</strong></li><li>Sub-Category is <strong>Blogger</strong> → Product Badges <strong>2 for $230</strong> (<code>any-2-for-230</code>)</li></ul>
+      <p>Add a row per value. Values match whatever their case. Mouse checks each rule when you save: the value has to be one Shopify already knows, like an existing template, badge or subcategory choice.</p>
+      <h2 id="templates" class="help-h2">Templates</h2>
+      <p>Template rules set the product page template, eg <strong>blogger-shirt</strong> for Blogger products. A rule only changes the default template or one another rule set. A template someone picked by hand, like a pre-order page, is left alone.</p>
+      <h2 id="badges" class="help-h2">Badges</h2>
+      <p>Badge rules add a badge from the Product Badges list. Badges are only ever added. Mouse never removes one that's already on a product, including sale badges.</p>
+      <h2 id="colour-filter" class="help-h2">Colour filter</h2>
+      <p>The <strong>COLOURWAY</strong> mapping fills <strong>Colour [filter]</strong>, the field behind the colour filter and its swatches on the site. It uses Shopify's existing Color list (Black, Brown, Gold, Navy, Print, Stripe and so on), so the filter keeps working as it does now.</p>
+      <ul><li>Mouse matches the colourway to a colour by name, whatever the case. <strong>GOLD</strong> becomes <strong>Gold</strong>.</li><li>Colours are only added, never removed.</li><li>A colourway that isn't on the list, like <strong>CHOC</strong>, is skipped and the preview says why. To fill those, add a Rules row on COLOURWAY, eg <strong>CHOC</strong> → <strong>brown</strong>.</li></ul>
       <h2 id="tag-prefix" class="help-h2">Tag prefix</h2>
       <p>Set a prefix and Mouse stamps it on the front of every tag that mapping writes. Eg REX Description with prefix <code>ReviewGroup:</code> gives you <code>ReviewGroup:Euro Cleo Cargo Pant</code>.</p>
       <p>Handy because it keeps Mouse's tags easy to spot, filter and clean up.</p>
@@ -57,9 +68,12 @@
       <h2 id="built-in-mappings" class="help-h2">Built-in mappings</h2>
       <figure class="help-shot"><img src="images/mapping-built-in.jpg" alt="Built-in mappings" width="800" height="500" loading="lazy"></figure>
       <p>These are wired in and you don't need to set them up:</p>
-      <ul><li><strong>Source data</strong> (identity, fabric, sizing) into <code>mmm.source_*</code> metafields</li><li><strong>Tech pack fields</strong> into <code>techpack_*</code> metafields</li><li><strong>Related product group.</strong> Links every colourway of a style together so the product page can show the swatches. Mouse finds the style's existing group and adds the product to it, or creates a new one. Groups someone built by hand are never changed.</li></ul>
+      <ul><li><strong>Source data</strong> (identity, fabric, sizing) into <code>mmm.source_*</code> metafields</li><li><strong>Tech pack fields</strong> into <code>techpack_*</code> metafields</li><li><strong>Related product group.</strong> Links every colourway of a style so the product page can show its other colours. Mouse finds the group the style's other colourways are in and adds the product to it. Only a style with no group gets a new one. A product that's already in a group is never moved.</li></ul>
+      <p>The style is the product's Master Product Title, or the box's REX Description if there isn't one.</p>
       <h2 id="save" class="help-h2">Save</h2>
       <p>Nothing applies until you hit <strong>Save</strong>. After that it's used on every sync, new products and re-syncs.</p>
+      <h2 id="shopify-connection" class="help-h2">Shopify connection</h2>
+      <p>If Mouse's Shopify connection is missing a permission it needs, a notice at the top of Mapping names it. A store admin clicks <strong>Reconnect Shopify</strong> and approves. Until then, groups, badges and colours can't be written.</p>
 
       <nav class="help-pager" aria-label="Previous and next page">
         <a class="help-pager__prev" href="lookup.html"><span class="h5">Previous</span>Lookup</a>
