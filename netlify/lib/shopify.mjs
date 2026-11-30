@@ -1,7 +1,7 @@
 // Shopify Admin GraphQL client.
 // Auth: either a static Admin API token (SHOPIFY_ADMIN_TOKEN), or the token saved when the app was
 // connected to the store through /api/shopify/connect (see shopify-auth.mjs).
-import { ShopifyNotConfigured, accessToken, shopDomain } from "./shopify-auth.mjs";
+import { ShopifyNotConfigured, accessToken, missingScopes, shopDomain } from "./shopify-auth.mjs";
 
 export { ShopifyNotConfigured };
 
@@ -33,6 +33,13 @@ export async function graphql(query, variables = {}, attempt = 0, retriedAuth = 
     throw new Error(`Shopify GraphQL: ${body.errors.map((e) => e.message).join("; ").slice(0, 300)}`);
   }
   return body.data;
+}
+
+// The scopes Mouse needs that its Shopify connection lacks, as Shopify reports them (so this also covers a token
+// set in SHOPIFY_ADMIN_TOKEN). A reconnect only grants what the app version in the Dev Dashboard has.
+export async function scopesMissing() {
+  const data = await graphql(`{ currentAppInstallation { accessScopes { handle } } }`);
+  return missingScopes(data.currentAppInstallation.accessScopes.map((s) => s.handle));
 }
 
 // ---------- Metafield definitions ----------

@@ -11,6 +11,13 @@ import { getStore } from "@netlify/blobs";
 // badge field takes) were added for batch 1 on 30 Nov.
 const SCOPES = "write_products,write_product_listings,write_product_feeds,write_metaobjects,read_metaobject_definitions";
 
+// The scopes Mouse needs that aren't among those granted (Shopify's access scope handles). A write scope
+// covers its read scope.
+export function missingScopes(granted) {
+  const have = new Set(granted);
+  return SCOPES.split(",").filter((s) => !have.has(s) && !have.has(s.replace(/^read_/, "write_")));
+}
+
 // Shopify keeps only one expiring token per app and store, so connecting from a second environment
 // (e.g. localhost) would disconnect the live site. Non-expiring tokens don't have that problem and are
 // still allowed for custom apps. Set to true for 1-hour tokens, which are then refreshed automatically.

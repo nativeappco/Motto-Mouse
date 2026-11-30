@@ -1,7 +1,7 @@
 import { getSession, json } from "../lib/auth.mjs";
 import { BOX_TABLE_ID, getSchema } from "../lib/airtable.mjs";
 import { groupFields } from "../lib/settings.mjs";
-import { getMetafieldDefinitions, ShopifyNotConfigured } from "../lib/shopify.mjs";
+import { getMetafieldDefinitions, scopesMissing, ShopifyNotConfigured } from "../lib/shopify.mjs";
 import { NATIVE_FIELDS, metafieldKind } from "../lib/shopify-fields.mjs";
 import { RULE_KINDS, definitionsFor, loadMappings, modesFor, resolveTarget, saveMappings, validateMappings } from "../lib/mapping.mjs";
 import { describeBuiltins, mappingTargets } from "../lib/builtin-mappings.mjs";
@@ -32,6 +32,7 @@ export default async (req) => {
     }
 
     const saved = await loadMappings();
+    const missingScopes = shopify.definitions ? await scopesMissing().catch((err) => (console.error("[mappings] access scopes", err), null)) : null;
     const extracts = extractSources(table);
     const fieldIds = new Set([...table.fields.map((f) => f.id), ...extracts.map((s) => s.id)]);
 
@@ -39,7 +40,7 @@ export default async (req) => {
       table: table.name,
       updatedAt: saved.updatedAt,
       updatedBy: saved.updatedBy,
-      shopify: { connected: Boolean(shopify.definitions), error: shopify.error },
+      shopify: { connected: Boolean(shopify.definitions), error: shopify.error, missingScopes },
       mappings: saved.mappings.map((m) => ({
         ...m,
         // Flag mappings whose Airtable field or Shopify definition has since been removed.

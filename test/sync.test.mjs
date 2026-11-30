@@ -18,6 +18,7 @@ import { measurementLines } from "../netlify/lib/measurements.mjs";
 import { EXTRACTS, extractSources, firstPdf, promptHash, sectionText, sourceText } from "../netlify/lib/pdf-extract.mjs";
 import { applyChanges, buildRequests, skuMatches } from "../netlify/lib/shopify-products.mjs";
 import { buildPreview, mappedKeys } from "../netlify/lib/sync.mjs";
+import { missingScopes } from "../netlify/lib/shopify-auth.mjs";
 
 test("an Airtable SKU matches every size of that product and nothing else", () => {
   for (const value of ["9166_", "9166", " 9166_ "]) {
@@ -729,6 +730,12 @@ test("a colourway with no matching entry is skipped, and plain text never goes t
   assert.match(unread.rows[0].reason, /can't read the entries/);
   assert.equal(unread.changes.length, 0);
   assert.equal(coerce("GOLD", "reference-list", []), null);
+});
+
+test("the Shopify connection is checked for the scopes Mouse needs, a write scope covering its read", () => {
+  const before = ["write_products", "read_products", "write_product_listings", "write_product_feeds"];
+  assert.deepEqual(missingScopes(before), ["write_metaobjects", "read_metaobject_definitions"]);
+  assert.deepEqual(missingScopes([...before, "write_metaobjects", "write_metaobject_definitions"]), []);
 });
 
 // ---------- Preset choices ----------

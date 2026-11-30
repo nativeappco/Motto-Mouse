@@ -867,11 +867,14 @@ function applyMapping(data) {
   state.savedMappingRows = rowsJson(state.mappingRows);
   $("#mapping-table").textContent = data.table;
   const notice = $("#mapping-notice");
-  notice.hidden = data.shopify.connected;
-  notice.textContent = data.shopify.connected
-    ? ""
-    : `Shopify isn't connected (${data.shopify.error}). You can map to native product and variant fields, but metafields can't be listed until it's connected. `;
-  if (!data.shopify.connected) notice.append(el("a", { href: "/api/shopify/connect" }, "Connect Shopify"));
+  const missing = data.shopify.missingScopes ?? [];
+  notice.hidden = data.shopify.connected && missing.length === 0;
+  notice.textContent = !data.shopify.connected
+    ? `Shopify isn't connected (${data.shopify.error}). You can map to native product and variant fields, but metafields can't be listed until it's connected. `
+    : missing.length
+      ? `Mouse's Shopify connection is missing ${missing.join(", ")}, so some fields (related product groups, badges, Colour [filter]) can't be written. A store admin needs to reconnect and approve. `
+      : "";
+  if (!notice.hidden) notice.append(el("a", { href: "/api/shopify/connect" }, data.shopify.connected ? "Reconnect Shopify" : "Connect Shopify"));
 }
 
 function mappingSavedLabel() {
