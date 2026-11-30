@@ -208,8 +208,9 @@ export function coerce(value, kind, choices = null) {
     case "reference-list":
     case "list": {
       let items = listItems(parts);
-      // A list metafield with a preset list of choices only takes those, spelled as Shopify has them.
-      if (choices?.length) items = matchChoices(items, choices).items;
+      // A list metafield with a preset list of choices only takes those, spelled as Shopify has them. A list of
+      // metaobject entries only ever takes its entries' handles, whatever else it is sent.
+      if (choices?.length || kind === "reference-list") items = matchChoices(items, choices ?? []).items;
       return items.length ? dedupe(items) : null;
     }
     case "text":
@@ -256,10 +257,10 @@ export function matchChoices(items, choices) {
 
 // The values in an Airtable cell that aren't among a text or list target's preset choices.
 export function unknownChoices(value, kind, choices) {
-  if (!choices?.length || (kind !== "list" && kind !== "text")) return [];
+  if (!choices?.length || !["list", "reference-list", "text"].includes(kind)) return [];
   const parts = flatten(value);
   if (parts.length === 0) return [];
-  return matchChoices(kind === "list" ? listItems(parts) : [parts.join(", ")], choices).unknown;
+  return matchChoices(kind === "text" ? [parts.join(", ")] : listItems(parts), choices).unknown;
 }
 
 // Puts a mapping's prefix in front of each item of a coerced list, e.g. "ReviewGroup: " + "10511".

@@ -95,6 +95,12 @@ async function metaobjectChoices(definitionId) {
       { id: definitionId }
     );
     const nodes = data.metaobjectDefinition?.metaobjects.nodes ?? [];
+    // No entries back means Mouse can't see them (or there are none): with no entries to match against, a value
+    // would go to Shopify as plain text and be refused, so the field is treated as unreadable instead.
+    if (nodes.length === 0) {
+      console.error(`[shopify] metaobject entries for ${definitionId}: none returned`);
+      return { metaobjectType: data.metaobjectDefinition?.type ?? null, choices: null, references: null, referenceError: "Shopify returned no entries for this metafield" };
+    }
     return {
       metaobjectType: data.metaobjectDefinition?.type ?? null,
       choices: nodes.map((n) => n.handle),

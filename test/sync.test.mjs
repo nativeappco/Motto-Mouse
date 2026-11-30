@@ -694,6 +694,43 @@ test("a badge rule has to name one of the field's entries, and plain mappings ca
   assert.match(validateMappings(plain, table, badgeDefinitions).error, /choose merge/);
 });
 
+// ---------- Colour [filter] (a list of Shopify's standard colour entries) ----------
+const colourDefinitions = (entries) => ({
+  product: [
+    {
+      namespace: "custom",
+      key: "colour",
+      name: "Colour [filter]",
+      type: "list.metaobject_reference",
+      choices: entries ? Object.keys(entries) : null,
+      references: entries,
+    },
+  ],
+  variant: [],
+});
+const colourRecord = { fields: [{ id: "fldColour", name: "COLOURWAY", value: "GOLD" }] };
+const colourMapping = [mapping("fldColour", "product:metafield:custom.colour", "merge")];
+
+test("a colourway is written to the colour filter as its entry's id", () => {
+  const defs = colourDefinitions({ black: "gid://shopify/Metaobject/10", gold: "gid://shopify/Metaobject/12" });
+  const { rows, changes } = buildPreview(colourRecord, product(), colourMapping, defs);
+  assert.equal(rows[0].action, "set");
+  assert.equal(changes[0].value, JSON.stringify(["gid://shopify/Metaobject/12"]));
+});
+
+test("a colourway with no matching entry is skipped, and plain text never goes to a metaobject field", () => {
+  const unknown = buildPreview({ fields: [{ id: "fldColour", name: "COLOURWAY", value: "CHOC" }] }, product(), colourMapping, colourDefinitions({ gold: "gid://shopify/Metaobject/12" }));
+  assert.equal(unknown.rows[0].action, "skip");
+  assert.match(unknown.rows[0].reason, /CHOC.*isn't one of/);
+  assert.equal(unknown.changes.length, 0);
+  // Entries Mouse couldn't read: skipped with a reason, not sent as "GOLD".
+  const unread = buildPreview(colourRecord, product(), colourMapping, colourDefinitions(null));
+  assert.equal(unread.rows[0].action, "skip");
+  assert.match(unread.rows[0].reason, /can't read the entries/);
+  assert.equal(unread.changes.length, 0);
+  assert.equal(coerce("GOLD", "reference-list", []), null);
+});
+
 // ---------- Preset choices ----------
 const CHOICES = ["Shirts & Blouses", "Elastic Waist", "Wide Leg"];
 
