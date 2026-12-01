@@ -65,5 +65,6 @@ Filters follow Rex's `field:operator:value` form, for example `filter_by=created
 
 ## What it needs
 
-- A Rex API key in the `REX_API_KEY` setting (Rex: Settings, Integrations, API Management).
+- A Rex API key in the `REX_API_KEY` (or `REX_API`) setting (Rex: Settings, Integrations, API Management).
 - Shopify scopes `read_inventory`, `read_locations`, `read_orders` and `read_all_orders` on the app version in the Dev Dashboard, then **Reconnect Shopify** on [Mapping](mapping.md). Until then the Rex half works and the page says what's missing on the Shopify half.
+- Optional: an `MCP_TOKEN` setting so [Claude](claude.md) can read the same data directly.

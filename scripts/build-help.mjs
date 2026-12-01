@@ -16,6 +16,7 @@ const PAGES = [
   { src: "README.md", out: "index.html", nav: "Getting started" },
   { src: "lookup.md", out: "lookup.html" },
   { src: "stock.md", out: "stock.html" },
+  { src: "claude.md", out: "claude.html" },
   { src: "mapping.md", out: "mapping.html" },
   { src: "backfill.md", out: "backfill.html" },
   { src: "settings.md", out: "settings.html" },

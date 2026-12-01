@@ -10,6 +10,8 @@ Mouse pulls product data out of Airtable and pushes it into Shopify, and lines S
 | [Backfill](backfill.md) | Check Shopify, fix old products in bulk |
 | [Settings](settings.md) | Tech pack prompt and which fields Lookup shows |
 
+Claude can read the stock data too, through Mouse's MCP server. [Connecting Claude](claude.md) explains how.
+
 ![Sign in](images/sign-in.jpg)
 
 Sign in with your Mouse login. Everything here is behind it.

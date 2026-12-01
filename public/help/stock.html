@@ -37,6 +37,7 @@
           <li><a href="index.html">Getting started</a></li>
           <li><a href="lookup.html">Lookup</a></li>
           <li><a href="stock.html" aria-current="page">Stock</a><ul class="help-nav__toc"><li><a href="#how-to-use-it">How to use it</a></li><li><a href="#stock-now">Stock now</a></li><li><a href="#rex-movements-by-outlet">Rex movements by outlet</a></li><li><a href="#shopify-orders">Shopify orders</a></li><li><a href="#timeline">Timeline</a></li><li><a href="#sharing-the-audit">Sharing the audit</a></li><li><a href="#explore-rex-directly">Explore Rex directly</a></li><li><a href="#what-it-needs">What it needs</a></li></ul></li>
+          <li><a href="claude.html">Claude</a></li>
           <li><a href="mapping.html">Mapping</a></li>
           <li><a href="backfill.html">Backfill</a></li>
           <li><a href="settings.html">Settings</a></li>
@@ -70,11 +71,11 @@
       <p>Filters follow Rex's <code>field:operator:value</code> form, for example <code>filter_by=created_on:gte:2026-07-01</code>. Operators: eq, neq, lt, lte, gt, gte, in, notin, contains, startswith, endswith, isnull, isnotnull.</p>
       <p class="notice">Rex allows 300 requests a minute and 100,000 a day across everything that uses the key. The audit uses a handful per SKU.</p>
       <h2 id="what-it-needs" class="help-h2">What it needs</h2>
-      <ul><li>A Rex API key in the <code>REX_API_KEY</code> setting (Rex: Settings, Integrations, API Management).</li><li>Shopify scopes <code>read_inventory</code>, <code>read_locations</code>, <code>read_orders</code> and <code>read_all_orders</code> on the app version in the Dev Dashboard, then <strong>Reconnect Shopify</strong> on <a href="mapping.html">Mapping</a>. Until then the Rex half works and the page says what's missing on the Shopify half.</li></ul>
+      <ul><li>A Rex API key in the <code>REX_API_KEY</code> (or <code>REX_API</code>) setting (Rex: Settings, Integrations, API Management).</li><li>Shopify scopes <code>read_inventory</code>, <code>read_locations</code>, <code>read_orders</code> and <code>read_all_orders</code> on the app version in the Dev Dashboard, then <strong>Reconnect Shopify</strong> on <a href="mapping.html">Mapping</a>. Until then the Rex half works and the page says what's missing on the Shopify half.</li><li>Optional: an <code>MCP_TOKEN</code> setting so <a href="claude.html">Claude</a> can read the same data directly.</li></ul>
 
       <nav class="help-pager" aria-label="Previous and next page">
         <a class="help-pager__prev" href="lookup.html"><span class="h5">Previous</span>Lookup</a>
-        <a class="help-pager__next" href="mapping.html"><span class="h5">Next</span>Mapping</a>
+        <a class="help-pager__next" href="claude.html"><span class="h5">Next</span>Claude</a>
       </nav>
     </article>
   </main>
