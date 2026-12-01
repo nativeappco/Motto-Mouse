@@ -3,6 +3,7 @@ const $ = (sel) => document.querySelector(sel);
 const views = {
   login: $("#login-view"),
   lookup: $("#lookup-view"),
+  stock: $("#stock-view"),
   settings: $("#settings-view"),
   mapping: $("#mapping-view"),
   backfill: $("#backfill-view"),
@@ -22,12 +23,14 @@ const state = {
   savedMappingRows: "[]",
   prompts: null, // the PDF prompts from /api/pdf/prompts
   extracts: new Map(), // "recordId:attachmentId:extract" -> { status, markdown?, error? }, kept so redraws don't lose results
+  stock: { query: "", products: [], detail: null, showAllocations: false, system: "both" }, // the Stock audit page
+  rexEndpoints: null, // the Rex GET endpoints from /api/rex, for the explorer
 };
 
 // ---------- Routing ----------
 function currentRoute() {
   const r = location.hash.replace(/^#\/?/, "").split("?")[0];
-  return ["settings", "mapping", "backfill"].includes(r) ? r : "lookup";
+  return ["settings", "mapping", "backfill", "stock"].includes(r) ? r : "lookup";
 }
 
 function show(view) {
@@ -50,6 +53,7 @@ function route() {
     loadPrompt();
   } else if (view === "mapping") loadMapping();
   else if (view === "backfill") loadBackfill();
+  else if (view === "stock") openStock();
   else $("#lookup-input").focus();
 }
 
@@ -1676,6 +1680,416 @@ function syncPill(s) {
   if (s.unread) return el("span", { class: "pill pill--error" }, `${text} · PDF not read`);
   return el("span", { class: `pill pill--${kind}` }, text);
 }
+
+// ---------- Stock audit ----------
+// Rex (Retail Express) and Shopify side by side for one SKU: stock now, movements by outlet, and a shared timeline.
+const STOCK_KIND_LABELS = {
+  sale: "Sold",
+  return: "Returned",
+  allocation: "Allocation",
+  "transfer-out": "Transfer out",
+  "transfer-in": "Transfer in",
+  transfer: "Transfer",
+  receipt: "Received",
+  "on-order": "On order",
+  stocktake: "Stock take",
+  adjustment: "Adjustment",
+  init: "Created",
+  edit: "Details edited",
+  other: "Other",
+  fulfilled: "Fulfilled",
+  refund: "Refunded",
+  cancelled: "Cancelled",
+};
+
+function openStock() {
+  const params = new URLSearchParams(location.hash.split("?")[1] || "");
+  const sku = params.get("sku");
+  const q = params.get("q");
+  if (sku && state.stock.detail?.sku !== sku.toUpperCase()) {
+    $("#stock-input").value = sku;
+    stockAudit(sku);
+  } else if (q && state.stock.query !== q.toUpperCase()) {
+    $("#stock-input").value = q;
+    stockSearch(q);
+  } else {
+    $("#stock-input").focus();
+  }
+}
+
+$("#stock-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const raw = $("#stock-input").value.trim();
+  if (raw) stockSearch(raw);
+});
+
+function setStockStatus(text, isError = false) {
+  const el = $("#stock-status");
+  el.textContent = text;
+  el.classList.toggle("status--error", isError);
+}
+
+let stockRun = 0;
+
+// Finds every size of what was typed in Rex. One size goes straight to its audit.
+async function stockSearch(raw) {
+  const run = ++stockRun;
+  const q = raw.trim().toUpperCase().replace(/^#/, "");
+  history.replaceState(null, "", `#/stock?q=${encodeURIComponent(q)}`);
+  state.stock.query = q;
+  state.stock.detail = null;
+  $("#stock-detail").replaceChildren();
+  $("#stock-sizes").replaceChildren();
+  setStockStatus("Searching Rex…");
+  try {
+    const data = await api(`/api/stock?q=${encodeURIComponent(q)}`);
+    if (run !== stockRun) return;
+    state.stock.products = data.products;
+    if (data.products.length === 0) {
+      setStockStatus(`Nothing in Rex matches “${q}”. Rex knows SKUs (9166_8), style codes (9166_), box numbers (B6778), product ids and barcodes.`);
+      if (/^\d+_\d+[A-Z]*$/.test(q)) {
+        $("#stock-sizes").replaceChildren(
+          el("p", {}, [el("button", { class: "button button--ghost", type: "button" }, `Audit ${q} in Shopify anyway`)])
+        );
+        $("#stock-sizes button").addEventListener("click", () => stockAudit(q));
+      }
+      return;
+    }
+    renderStockSizes(data.products, null);
+    if (data.products.length === 1) {
+      stockAudit(data.products[0].sku);
+    } else {
+      setStockStatus(`${data.products.length} sizes in Rex. Select one to audit it.`);
+    }
+  } catch (error) {
+    if (run !== stockRun) return;
+    setStockStatus(error.message, true);
+  }
+}
+
+// The sizes of a style as a row of buttons, with Rex's available count so the odd one out stands out.
+function renderStockSizes(products, currentSku) {
+  if (products.length === 0) return $("#stock-sizes").replaceChildren();
+  const first = products[0];
+  const title = el("p", { class: "stock-sizes__title" }, [
+    el("strong", {}, first.description ?? first.style ?? ""),
+    " ",
+    el("span", { class: "muted" }, [first.style && `Style ${first.style}`, first.box && `Box ${first.box}`, first.colour].filter(Boolean).join(" · ")),
+  ]);
+  const chips = el("div", { class: "stock-sizes" }, products.map((p) => {
+    const available = p.inventory.reduce((n, i) => n + (i.available ?? 0), 0);
+    const button = el("button", { class: "stock-size", type: "button", "aria-pressed": p.sku === currentSku ? "true" : "false", title: p.sku }, [
+      el("span", { class: "stock-size__size" }, p.size ?? p.sku),
+      el("span", { class: "stock-size__count" }, `${available} avail`),
+    ]);
+    button.addEventListener("click", () => stockAudit(p.sku));
+    return button;
+  }));
+  $("#stock-sizes").replaceChildren(title, chips);
+}
+
+async function stockAudit(sku) {
+  const run = ++stockRun;
+  const wanted = sku.trim().toUpperCase();
+  history.replaceState(null, "", `#/stock?sku=${encodeURIComponent(wanted)}`);
+  for (const b of document.querySelectorAll(".stock-size")) b.setAttribute("aria-pressed", b.title === wanted ? "true" : "false");
+  setStockStatus(`Reading ${wanted} in Rex and Shopify…`);
+  $("#stock-detail").replaceChildren(el("p", { class: "status" }, "Fetching stock, movements and orders. This can take a few seconds."));
+  try {
+    const data = await api(`/api/stock?sku=${encodeURIComponent(wanted)}`);
+    if (run !== stockRun) return;
+    state.stock.detail = data;
+    if (data.rex.product && !state.stock.products.some((p) => p.sku === wanted)) {
+      state.stock.products = [data.rex.product, ...data.rex.siblings].sort((a, b) => (parseInt(a.size, 10) || 999) - (parseInt(b.size, 10) || 999));
+    }
+    renderStockSizes(state.stock.products, wanted);
+    setStockStatus(data.rex.product ? "" : `${wanted} isn't in Rex. Showing Shopify only.`);
+    renderStockDetail(data);
+  } catch (error) {
+    if (run !== stockRun) return;
+    setStockStatus(error.message, true);
+    $("#stock-detail").replaceChildren();
+  }
+}
+
+const signed = (n) => (n == null ? "—" : n > 0 ? `+${n}` : String(n));
+const num = (n) => (n == null ? "—" : String(n));
+const when = (iso) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso ?? "" : d.toLocaleString("en-AU", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+};
+const systemPill = (system) => el("span", { class: `system system--${system}` }, system === "rex" ? "Rex" : "Shopify");
+const deltaCell = (n, cls = "") => el("td", { class: `num ${cls} ${n > 0 ? "delta--up" : n < 0 ? "delta--down" : ""}`.trim() }, n ? signed(n) : "");
+
+function renderStockDetail(data) {
+  const p = data.rex.product;
+  const variant = data.shopify.variants[0] ?? null;
+  const head = el("div", { class: "stock-head" }, [
+    el("div", {}, [
+      el("p", { class: "h5" }, "Stock audit"),
+      el("h2", { class: "detail-head__title" }, `${data.sku} ${p?.description ?? variant?.productTitle ?? ""}`.trim()),
+      el("p", { class: "detail-head__meta" }, [
+        p?.style && `Style ${p.style}`, p?.box && `Box ${p.box}`, p?.size && `Size ${p.size}`, p?.colour, p?.season, p && `Rex id ${p.id}`,
+        p?.disabled && "Disabled in Rex", p && !p.shopifyChannel && "Not on the Shopify channel in Rex",
+      ].filter(Boolean).join(" · ")),
+      el("p", { class: "stock-head__links" }, [
+        variant && el("a", { href: safeUrl(variant.adminUrl), target: "_blank", rel: "noopener" }, "Open product in Shopify ↗"),
+        variant?.inventoryHistoryUrl && el("a", { href: safeUrl(variant.inventoryHistoryUrl), target: "_blank", rel: "noopener" }, "Shopify inventory history ↗"),
+        p && el("a", { href: `#/lookup?q=${encodeURIComponent(p.box ?? p.style ?? "")}` }, "Airtable lookup"),
+      ].filter(Boolean)),
+    ]),
+    el("div", { class: "stock-head__actions" }, [
+      copyButton("Copy report", () => data.report, "Report copied. Paste it into Claude, an email or Slack."),
+      downloadButton("Download .md", () => data.report, `stock-audit-${data.sku}.md`),
+    ]),
+  ]);
+
+  const sections = [head, renderLevels(data)];
+  if (data.shopify.error) {
+    sections.push(el("p", { class: data.shopify.needsScopes ? "notice" : "status status--error" }, data.shopify.error));
+  }
+  sections.push(renderRexSummary(data), renderShopifySummary(data), renderTimeline(data));
+  $("#stock-detail").replaceChildren(...sections.filter(Boolean));
+}
+
+// Stock now in each system, with the difference called out.
+function renderLevels(data) {
+  const c = data.comparison;
+  const rows = [];
+  for (const r of c.rex) {
+    rows.push(el("tr", {}, [
+      el("td", {}, [systemPill("rex")]), el("td", {}, r.outlet),
+      el("td", { class: "num" }, num(r.stockOnHand)), el("td", { class: "num" }, num(r.available)), el("td", { class: "num" }, num(r.allocated)),
+      el("td", { class: "num" }, num(r.transitIn)), el("td", { class: "num" }, num(r.transitOut)), el("td", { class: "num" }, num(r.onOrder)),
+    ]));
+  }
+  if (c.rex.length !== 1) {
+    rows.push(el("tr", { class: "is-total" }, [
+      el("td", {}, [systemPill("rex")]), el("td", {}, c.rex.length ? "All outlets" : "No stock in any outlet"),
+      el("td", { class: "num" }, num(c.rexTotals.stockOnHand)), el("td", { class: "num" }, num(c.rexTotals.available)), el("td", { class: "num" }, num(c.rexTotals.allocated)),
+      el("td", { class: "num" }, num(c.rexTotals.transitIn)), el("td", { class: "num" }, num(c.rexTotals.transitOut)), el("td", { class: "num" }, num(c.rexTotals.onOrder)),
+    ]));
+  }
+  for (const l of c.shopify) {
+    rows.push(el("tr", {}, [
+      el("td", {}, [systemPill("shopify")]), el("td", {}, l.location),
+      el("td", { class: "num" }, num(l.on_hand)), el("td", { class: "num" }, num(l.available)), el("td", { class: "num" }, num(l.committed)),
+      el("td", { class: "num" }, num(l.incoming)), el("td", { class: "num" }, ""), el("td", { class: "num" }, ""),
+    ]));
+  }
+  if (c.shopify.length > 1) {
+    rows.push(el("tr", { class: "is-total" }, [
+      el("td", {}, [systemPill("shopify")]), el("td", {}, "All locations"),
+      el("td", { class: "num" }, num(c.shopifyTotals.onHand)), el("td", { class: "num" }, num(c.shopifyTotals.available)), el("td", { class: "num" }, num(c.shopifyTotals.committed)),
+      el("td", { class: "num" }, num(c.shopifyTotals.incoming)), el("td", { class: "num" }, ""), el("td", { class: "num" }, ""),
+    ]));
+  }
+  if (c.shopify.length === 0 && !data.shopify.error) {
+    rows.push(el("tr", {}, [el("td", {}, [systemPill("shopify")]), el("td", { colspan: "7" }, "No variant with this SKU in Shopify.")]));
+  }
+
+  const diff = c.availableDifference;
+  const diffLine = diff == null
+    ? null
+    : el("p", { class: `diff ${diff === 0 && c.onHandDifference === 0 ? "diff--ok" : ""}` }, [
+        el("strong", {}, diff === 0 ? "Available matches. " : `Shopify shows ${Math.abs(diff)} ${diff > 0 ? "more" : "fewer"} available than Rex. `),
+        `Shopify available ${c.shopifyTotals.available} vs Rex available ${c.rexTotals.available}; Shopify on hand ${c.shopifyTotals.onHand} vs Rex on hand ${c.rexTotals.stockOnHand}. `,
+        "Shopify's available is on hand minus committed (unfulfilled orders); Rex's is stock on hand minus allocated.",
+      ]);
+
+  return el("section", { class: "stock-section" }, [
+    el("h3", { class: "h5" }, "Stock now"),
+    el("table", { class: "stock-table" }, [
+      el("thead", {}, [el("tr", {}, [
+        el("th", {}, "System"), el("th", {}, "Where"), el("th", { class: "num" }, "On hand"), el("th", { class: "num" }, "Available"),
+        el("th", { class: "num" }, [ "Allocated", el("small", {}, "Shopify: committed") ]), el("th", { class: "num" }, ["Transit in", el("small", {}, "Shopify: incoming")]),
+        el("th", { class: "num" }, "Transit out"), el("th", { class: "num" }, "On order"),
+      ])]),
+      el("tbody", {}, rows),
+    ]),
+    diffLine,
+  ]);
+}
+
+function renderRexSummary(data) {
+  const rows = data.rex.summary;
+  const body = rows.length === 0
+    ? el("p", { class: "status" }, "No stock movements in Rex.")
+    : el("table", { class: "stock-table" }, [
+        el("thead", {}, [el("tr", {}, ["Outlet", "Received", "Sold", "Returned", "Transferred in", "Transferred out", "Adjusted", "Net"].map((h, i) => el("th", { class: i ? "num" : "" }, h)))]),
+        el("tbody", {}, rows.map((r) => el("tr", { class: r.outlet === "All outlets" ? "is-total" : "" }, [
+          el("td", {}, r.outlet),
+          el("td", { class: "num" }, num(r.received)), el("td", { class: "num" }, num(r.sold)), el("td", { class: "num" }, num(r.returned)),
+          el("td", { class: "num" }, num(r.transferredIn)), el("td", { class: "num" }, num(r.transferredOut)), deltaCell(r.adjusted), deltaCell(r.net),
+        ]))),
+      ]);
+  const note = data.rex.truncated
+    ? el("p", { class: "status" }, `Only the newest ${data.timeline.filter((e) => e.system === "rex").length} of ${data.rex.total} Rex movements were read, so older history is missing from these sums.`)
+    : null;
+  return el("section", { class: "stock-section" }, [el("h3", { class: "h5" }, "Rex movements by outlet"), body, note]);
+}
+
+function renderShopifySummary(data) {
+  if (data.shopify.error) return null;
+  const s = data.shopify.summary;
+  const parts = [
+    `${data.shopify.orders.length} order${data.shopify.orders.length === 1 ? "" : "s"} with this SKU`,
+    `sold ${s.sold}`, `fulfilled ${s.fulfilled}`, `returned to stock ${s.returned}`,
+    s.refundedNotRestocked && `refunded without restock ${s.refundedNotRestocked}`,
+    s.cancelled && `cancelled ${s.cancelled}`,
+  ].filter(Boolean);
+  return el("section", { class: "stock-section" }, [
+    el("h3", { class: "h5" }, "Shopify orders"),
+    el("p", {}, parts.join(" · ") + "."),
+    data.shopify.truncated && el("p", { class: "status" }, "Not every order was read; the oldest are missing."),
+  ]);
+}
+
+// Both systems' events in one list. Allocations (a Rex order placed or cancelled, no stock change) are hidden by default.
+function renderTimeline(data) {
+  const tbody = el("tbody");
+  const count = el("span", { class: "toolbar__count" });
+  const showAlloc = el("input", { type: "checkbox" });
+  showAlloc.checked = state.stock.showAllocations;
+  const system = el("select", { "aria-label": "System" }, [
+    el("option", { value: "both" }, "Both systems"), el("option", { value: "rex" }, "Rex only"), el("option", { value: "shopify" }, "Shopify only"),
+  ]);
+  system.value = state.stock.system;
+
+  const draw = () => {
+    const rows = [];
+    for (const e of data.timeline) {
+      if (state.stock.system !== "both" && e.system !== state.stock.system) continue;
+      if (e.system === "rex" && !e.stock && !state.stock.showAllocations) continue;
+      const detail = e.system === "rex" && (e.available || e.allocated)
+        ? el("small", {}, [e.available && `available ${signed(e.available)}`, e.allocated && `allocated ${signed(e.allocated)}`].filter(Boolean).join(", "))
+        : null;
+      rows.push(el("tr", { class: e.system === "rex" && !e.stock ? "is-quiet" : "" }, [
+        el("td", { class: "nowrap" }, when(e.at)),
+        el("td", {}, [systemPill(e.system)]),
+        el("td", {}, STOCK_KIND_LABELS[e.kind] ?? e.kind),
+        deltaCell(e.qty),
+        el("td", {}, e.location ?? ""),
+        el("td", {}, e.url ? el("a", { href: safeUrl(e.url), target: "_blank", rel: "noopener" }, `${e.reference} ↗`) : [e.reference ?? "", e.shopifyOrder && el("small", {}, `Shopify #${e.shopifyOrder}`)]),
+        el("td", { class: "stock-note" }, [e.note ?? "", detail]),
+      ]));
+    }
+    count.textContent = `${rows.length} of ${data.timeline.length} events`;
+    if (rows.length === 0) rows.push(el("tr", {}, [el("td", { colspan: "7", class: "status" }, "Nothing to show.")]));
+    tbody.replaceChildren(...rows);
+  };
+  showAlloc.addEventListener("change", () => { state.stock.showAllocations = showAlloc.checked; draw(); });
+  system.addEventListener("change", () => { state.stock.system = system.value; draw(); });
+  draw();
+
+  return el("section", { class: "stock-section" }, [
+    el("h3", { class: "h5" }, "Timeline"),
+    el("div", { class: "toolbar" }, [system, el("label", {}, [showAlloc, "Show Rex allocations (orders placed or cancelled, no stock change)"]), count]),
+    el("table", { class: "stock-table stock-table--timeline" }, [
+      el("thead", {}, [el("tr", {}, [el("th", {}, "When"), el("th", {}, "System"), el("th", {}, "What"), el("th", { class: "num" }, "Qty"), el("th", {}, "Where"), el("th", {}, "Reference"), el("th", {}, "Note")])]),
+      tbody,
+    ]),
+  ]);
+}
+
+function copyButton(label, text, done) {
+  const button = el("button", { class: "button button--ghost", type: "button" }, label);
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(text());
+      setStockStatus(done);
+    } catch {
+      setStockStatus("Couldn't copy. Use Download instead.", true);
+    }
+  });
+  return button;
+}
+
+function downloadButton(label, text, filename) {
+  const button = el("button", { class: "button button--ghost", type: "button" }, label);
+  button.addEventListener("click", () => {
+    const url = URL.createObjectURL(new Blob([text()], { type: "text/markdown" }));
+    const a = el("a", { href: url, download: filename });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  return button;
+}
+
+// ---------- Rex explorer ----------
+$("#rex-explorer").addEventListener("toggle", async (e) => {
+  if (!e.currentTarget.open || state.rexEndpoints) return;
+  try {
+    const data = await api("/api/rex");
+    state.rexEndpoints = data.endpoints;
+    const select = $("#rex-path");
+    select.replaceChildren(...data.endpoints.map((ep) => el("option", { value: ep.path }, `${ep.path} — ${ep.summary}`)));
+    select.value = "/products";
+    showRexParams();
+  } catch (error) {
+    $("#rex-status").textContent = error.message;
+    $("#rex-status").classList.add("status--error");
+  }
+});
+
+$("#rex-path").addEventListener("change", showRexParams);
+
+function showRexParams() {
+  const ep = state.rexEndpoints?.find((x) => x.path === $("#rex-path").value);
+  const params = (ep?.params ?? []).filter((p) => p !== "page_size" && p !== "page_number");
+  $("#rex-params").textContent = ep
+    ? params.length ? `Parameters: ${params.join(", ")}` : "This endpoint takes no parameters."
+    : "";
+  if (ep && /\{/.test(ep.path)) $("#rex-params").textContent += " Replace each {id} in the endpoint with a number.";
+}
+
+$("#rex-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const status = $("#rex-status");
+  const out = $("#rex-output");
+  const button = e.currentTarget.querySelector("button[type=submit]");
+  let path = $("#rex-path").value;
+  if (/\{/.test(path)) {
+    const filled = prompt(`Fill in the ids for ${path}`, path);
+    if (!filled) return;
+    path = filled.trim();
+  }
+  status.textContent = "Running…";
+  status.classList.remove("status--error");
+  button.disabled = true;
+  try {
+    const query = new URLSearchParams({ path, query: $("#rex-query").value.trim(), page_size: $("#rex-page-size").value || "25" });
+    const data = await api(`/api/rex?${query}`);
+    const records = Array.isArray(data.data?.data) ? data.data.data.length : null;
+    const total = data.data?.total_records;
+    $("#rex-meta").textContent = [
+      `GET ${data.path}`,
+      records != null && `${records} record${records === 1 ? "" : "s"} on this page`,
+      total != null && `${total.toLocaleString("en-AU")} in total`,
+      `${data.ms} ms`,
+    ].filter(Boolean).join(" · ");
+    out.textContent = JSON.stringify(data.data, null, 2);
+    out.hidden = false;
+    $("#rex-bar").hidden = false;
+    status.textContent = "";
+  } catch (error) {
+    status.textContent = error.message;
+    status.classList.add("status--error");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("#rex-copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("#rex-output").textContent);
+    $("#rex-status").textContent = "JSON copied.";
+  } catch {
+    $("#rex-status").textContent = "Couldn't copy.";
+  }
+});
 
 // ---------- Value rendering ----------
 function renderValue(f, recordId) {

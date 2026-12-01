@@ -20,6 +20,7 @@
     </a>
     <nav class="header-actions" id="header-actions" hidden>
       <a class="nav-link" href="#/lookup" data-nav="lookup">Lookup</a>
+      <a class="nav-link" href="#/stock" data-nav="stock">Stock</a>
       <a class="nav-link" href="#/mapping" data-nav="mapping">Mapping</a>
       <a class="nav-link" href="#/backfill" data-nav="backfill">Backfill</a>
       <a class="nav-link" href="#/settings" data-nav="settings">Settings</a>
@@ -72,6 +73,47 @@
       </div>
       <div id="results"></div>
       <div id="detail"></div>
+    </section>
+
+    <!-- Stock audit -->
+    <section class="page" id="stock-view" hidden>
+      <h1 class="h2">Stock audit</h1>
+      <p class="subdued">Puts what Retail Express (Rex) and Shopify each say about a product's stock side by side, with the sales, returns and movements behind the numbers in both systems. Search by SKU (9166_8), style code (9166_) or box number (B6778). Nothing here writes to either system.</p>
+      <form id="stock-form" class="search" role="search">
+        <label class="visually-hidden" for="stock-input">SKU, style code or box number</label>
+        <input id="stock-input" name="q" placeholder="9166_8, 9166_ or B6778" autocomplete="off" spellcheck="false" maxlength="60" required>
+        <button class="button" type="submit">Audit</button>
+      </form>
+      <p class="status" id="stock-status" role="status" aria-live="polite"></p>
+      <div id="stock-sizes"></div>
+      <div id="stock-detail"></div>
+
+      <details class="rex-explorer" id="rex-explorer">
+        <summary><span class="h5">Explore Rex directly</span><span class="prompt-editor__hint">Run any read-only Retail Express endpoint and see the raw JSON</span></summary>
+        <p class="subdued">For digging past what the audit shows. Pick an endpoint, add parameters the way the <a href="https://developer.retailexpress.com.au/retail-express-api" target="_blank" rel="noopener">Rex API docs</a> write them (for example <code>plu=9166_8&amp;order_by=created_on desc</code>), and run it. Only GET endpoints are offered, so nothing can be changed from here.</p>
+        <form id="rex-form" class="rex-form">
+          <label class="field">
+            <span class="field__label">Endpoint</span>
+            <select id="rex-path" required><option value="">Loading…</option></select>
+          </label>
+          <label class="field">
+            <span class="field__label">Parameters</span>
+            <input id="rex-query" placeholder="plu=9166_8" autocomplete="off" spellcheck="false" maxlength="1000">
+          </label>
+          <label class="field">
+            <span class="field__label">Page size</span>
+            <input id="rex-page-size" type="number" min="1" max="250" value="25">
+          </label>
+          <button class="button" type="submit">Run</button>
+        </form>
+        <p class="rex-explorer__params subdued" id="rex-params"></p>
+        <p class="status" id="rex-status" role="status" aria-live="polite"></p>
+        <div class="rex-explorer__bar" id="rex-bar" hidden>
+          <span id="rex-meta"></span>
+          <button class="link-button" type="button" id="rex-copy">Copy JSON</button>
+        </div>
+        <pre class="rex-explorer__output" id="rex-output" hidden></pre>
+      </details>
     </section>
 
     <!-- Settings -->

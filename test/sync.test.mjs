@@ -734,8 +734,10 @@ test("a colourway with no matching entry is skipped, and plain text never goes t
 
 test("the Shopify connection is checked for the scopes Mouse needs, a write scope covering its read", () => {
   const before = ["write_products", "read_products", "write_product_listings", "write_product_feeds"];
-  assert.deepEqual(missingScopes(before), ["write_metaobjects", "read_metaobject_definitions"]);
-  assert.deepEqual(missingScopes([...before, "write_metaobjects", "write_metaobject_definitions"]), []);
+  const stock = ["read_inventory", "read_locations", "read_orders", "read_all_orders"];
+  assert.deepEqual(missingScopes(before), ["write_metaobjects", "read_metaobject_definitions", ...stock]);
+  assert.deepEqual(missingScopes([...before, "write_metaobjects", "write_metaobject_definitions", ...stock]), []);
+  assert.deepEqual(missingScopes([...before, "write_metaobjects", "write_metaobject_definitions", "write_inventory", "write_locations", "write_orders", "read_all_orders"]), []);
 });
 
 // ---------- Preset choices ----------

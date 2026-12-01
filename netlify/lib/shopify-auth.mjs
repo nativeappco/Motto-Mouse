@@ -8,8 +8,10 @@ import { getStore } from "@netlify/blobs";
 // Shopify grants whatever scopes are set on the app version in the Dev Dashboard, regardless of what's
 // asked for here, so change them there (then reconnect) and keep this list in step.
 // write_metaobjects (related product groups, badges) and read_metaobject_definitions (which entries a
-// badge field takes) were added for batch 1 on 30 Nov.
-const SCOPES = "write_products,write_product_listings,write_product_feeds,write_metaobjects,read_metaobject_definitions";
+// badge field takes) were added for batch 1 on 30 Nov. read_inventory, read_locations, read_orders and
+// read_all_orders (orders older than 60 days) were added on 1 Dec for the Stock audit page.
+const SCOPES =
+  "write_products,write_product_listings,write_product_feeds,write_metaobjects,read_metaobject_definitions,read_inventory,read_locations,read_orders,read_all_orders";
 
 // The scopes Mouse needs that aren't among those granted (Shopify's access scope handles). A write scope
 // covers its read scope.
