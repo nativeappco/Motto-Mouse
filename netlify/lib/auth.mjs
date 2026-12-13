@@ -16,14 +16,40 @@ function safeEqual(a, b) {
   return timingSafeEqual(ha, hb);
 }
 
+// The shared login (APP_USERNAME / APP_PASSWORD), plus any named logins in APP_USERS:
+// "name:password" pairs separated by commas or new lines, e.g. "martin:s3cret, lizzie:an0ther".
+// A name can be an email. Passwords can't contain commas.
+function accounts() {
+  const list = [];
+  if (process.env.APP_USERNAME && process.env.APP_PASSWORD) list.push([process.env.APP_USERNAME, process.env.APP_PASSWORD]);
+  for (const entry of (process.env.APP_USERS ?? "").split(/[,\n]/)) {
+    const i = entry.indexOf(":");
+    const name = entry.slice(0, i).trim();
+    const pass = entry.slice(i + 1).trim();
+    if (i > 0 && name && pass) list.push([name, pass]);
+  }
+  return list;
+}
+
+// Returns the username that matched, or null.
 export function checkCredentials(username, password) {
-  const u = process.env.APP_USERNAME;
-  const p = process.env.APP_PASSWORD;
-  if (!u || !p) throw new Error("APP_USERNAME / APP_PASSWORD are not configured");
-  // Evaluate both so timing doesn't reveal which one was wrong.
-  const userOk = safeEqual(username ?? "", u);
-  const passOk = safeEqual(password ?? "", p);
-  return userOk && passOk;
+  const list = accounts();
+  if (!list.length) throw new Error("APP_USERNAME / APP_PASSWORD are not configured");
+  let match = null;
+  // Check every account, and both parts of each, so timing doesn't reveal which one was wrong.
+  for (const [u, p] of list) {
+    const userOk = safeEqual(username ?? "", u);
+    const passOk = safeEqual(password ?? "", p);
+    if (userOk && passOk && !match) match = u;
+  }
+  return match;
+}
+
+// ROADMAP_EDITORS: login names (comma separated, any case) that can change the Roadmap. Everyone else reads.
+export function canEditRoadmap(session) {
+  if (!session?.u) return false;
+  const editors = (process.env.ROADMAP_EDITORS ?? "").split(/[,\s]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return editors.includes(String(session.u).toLowerCase());
 }
 
 function sign(payload) {
