@@ -4,8 +4,9 @@
 //   PATCH  /api/roadmap/:id        change any of title, area, phase, status, owner, urgent, notes, links, source
 //   POST   /api/roadmap/:id/move   { phase, before } drop an item into a column, before another item or last
 //   DELETE /api/roadmap/:id
-// Anyone signed in can read. Writes need a login listed in ROADMAP_EDITORS.
+// Anyone signed in can read. Writes need an admin.
 
+import { logActivity } from "../lib/activity.mjs";
 import { canEditRoadmap, getSession, json } from "../lib/auth.mjs";
 import { AREAS, PHASES, STATUSES } from "../lib/roadmap-config.mjs";
 import {
@@ -20,7 +21,7 @@ import {
 } from "../lib/roadmap.mjs";
 
 export default async (req, context) => {
-  const session = getSession(req);
+  const session = await getSession(req);
   if (!session) return json({ error: "Not signed in" }, 401);
   const canEdit = canEditRoadmap(session);
   const id = context.params?.id;
@@ -31,32 +32,33 @@ export default async (req, context) => {
       return json({ areas: AREAS, phases: PHASES, statuses: STATUSES, items: await listItems(), canEdit });
     }
     if (!["POST", "PATCH", "DELETE"].includes(req.method)) return json({ error: "Method not allowed" }, 405);
-    if (!canEdit) return json({ error: "Only roadmap editors can change the roadmap" }, 403);
+    if (!canEdit) return json({ error: "Only admins can change the roadmap" }, 403);
 
     const body = req.method === "DELETE" ? {} : await req.json().catch(() => null);
     if (body === null) return json({ error: "Invalid request" }, 400);
 
     if (req.method === "POST" && !id) {
       const item = await createItem(cleanFields(body, { creating: true }));
-      console.log(`[roadmap] ${session.u} added ${item.id}`);
+      await logActivity(session, { area: "roadmap", action: "add", subject: item.id, summary: `Added "${item.title}" to ${phaseLabel(item.phase)}` });
       return json({ item }, 201);
     }
     if (!id) return json({ error: "Not found" }, 404);
 
     if (req.method === "POST" && isMove) {
       const before = typeof body.before === "string" && body.before ? body.before : null;
-      const column = await moveItem(id, body.phase, before);
-      console.log(`[roadmap] ${session.u} moved ${id} to ${body.phase}`);
+      const { title, column } = await moveItem(id, body.phase, before);
+      await logActivity(session, { area: "roadmap", action: "move", subject: id, summary: `Moved "${title}" in ${phaseLabel(body.phase)}`, details: { phase: body.phase, before } });
       return json({ column });
     }
     if (req.method === "PATCH") {
-      const item = await updateItem(id, cleanFields(body));
-      console.log(`[roadmap] ${session.u} changed ${Object.keys(body).join(", ")} on ${id}`);
+      const fields = cleanFields(body);
+      const item = await updateItem(id, fields);
+      await logActivity(session, { area: "roadmap", action: "change", subject: id, summary: changeSummary(item, fields), details: fields });
       return json({ item });
     }
     if (req.method === "DELETE") {
-      await deleteItem(id);
-      console.log(`[roadmap] ${session.u} deleted ${id}`);
+      const gone = await deleteItem(id);
+      await logActivity(session, { area: "roadmap", action: "delete", subject: id, summary: `Deleted "${gone.title}"` });
       return json({ ok: true });
     }
     return json({ error: "Not found" }, 404);
@@ -70,5 +72,19 @@ export default async (req, context) => {
     return json({ error: "Couldn't reach the roadmap database. Check the function logs for details." }, 502);
   }
 };
+
+const phaseLabel = (key) => PHASES.find((p) => p.key === key)?.label ?? key;
+const statusLabel = (key) => STATUSES.find((s) => s.key === key)?.label ?? key;
+const FIELD_NAMES = { title: "title", area: "area", phase: "phase", owner: "owner", urgent: "urgent", notes: "notes", links: "links", source: "source" };
+
+// "Set "Saved size" to Done", "Moved "Search" to January", or "Changed notes on "Search"".
+function changeSummary(item, fields) {
+  const keys = Object.keys(fields);
+  if (keys.length === 1 && keys[0] === "status") return `Set "${item.title}" to ${statusLabel(item.status)}`;
+  if (keys.length === 1 && keys[0] === "phase") return `Moved "${item.title}" to ${phaseLabel(item.phase)}`;
+  if (keys.length === 1 && keys[0] === "urgent") return `Marked "${item.title}" ${item.urgent ? "urgent" : "not urgent"}`;
+  if (keys.length === 1 && keys[0] === "title") return `Renamed an item to "${item.title}"`;
+  return `Changed ${keys.map((k) => FIELD_NAMES[k] ?? k).join(", ")} on "${item.title}"`;
+}
 
 export const config = { path: ["/api/roadmap", "/api/roadmap/:id", "/api/roadmap/:id/move"] };

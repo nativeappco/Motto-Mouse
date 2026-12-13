@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { cleanFields, InputError } from "../netlify/lib/roadmap.mjs";
 import { AREAS, PHASES, STATUSES } from "../netlify/lib/roadmap-config.mjs";
-import { canEditRoadmap, checkCredentials } from "../netlify/lib/auth.mjs";
 
 test("cleanFields tidies an update", () => {
   const out = cleanFields({
@@ -56,27 +55,5 @@ test("the seed holds 38 valid items", () => {
     assert.ok(PHASES.some((p) => p.key === fields.phase), id);
     assert.ok(STATUSES.some((s) => s.key === fields.status), id);
     cleanFields(fields, { creating: true });
-  }
-});
-
-test("named logins and roadmap editors", () => {
-  const saved = { ...process.env };
-  try {
-    Object.assign(process.env, { APP_USERNAME: "motto", APP_PASSWORD: "shared-pw", APP_USERS: "martin:pw-one, Liv@motto.com.au:pw:two\n", ROADMAP_EDITORS: "MARTIN, someone" });
-    assert.equal(checkCredentials("motto", "shared-pw"), "motto");
-    assert.equal(checkCredentials("martin", "pw-one"), "martin");
-    assert.equal(checkCredentials("Liv@motto.com.au", "pw:two"), "Liv@motto.com.au");
-    assert.equal(checkCredentials("martin", "shared-pw"), null);
-    assert.equal(checkCredentials("martin", ""), null);
-    assert.equal(canEditRoadmap({ u: "martin" }), true);
-    assert.equal(canEditRoadmap({ u: "motto" }), false);
-    assert.equal(canEditRoadmap(null), false);
-    delete process.env.ROADMAP_EDITORS;
-    assert.equal(canEditRoadmap({ u: "martin" }), false);
-  } finally {
-    for (const k of ["APP_USERNAME", "APP_PASSWORD", "APP_USERS", "ROADMAP_EDITORS"]) {
-      if (k in saved) process.env[k] = saved[k];
-      else delete process.env[k];
-    }
   }
 });

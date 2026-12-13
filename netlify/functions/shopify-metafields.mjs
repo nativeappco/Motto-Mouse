@@ -3,7 +3,7 @@ import { getMetafieldDefinitions, ShopifyNotConfigured } from "../lib/shopify.mj
 
 // Lists the product and variant metafield definitions set up in Shopify admin.
 export default async (req) => {
-  if (!getSession(req)) return json({ error: "Not signed in" }, 401);
+  if (!(await getSession(req))) return json({ error: "Not signed in" }, 401);
   if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
 
   try {

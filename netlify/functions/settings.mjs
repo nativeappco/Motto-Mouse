@@ -1,3 +1,4 @@
+import { logActivity } from "../lib/activity.mjs";
 import { getSession, json } from "../lib/auth.mjs";
 import { BOX_TABLE_ID, getSchema } from "../lib/airtable.mjs";
 import {
@@ -10,7 +11,7 @@ import {
 } from "../lib/settings.mjs";
 
 export default async (req) => {
-  const session = getSession(req);
+  const session = await getSession(req);
   if (!session) return json({ error: "Not signed in" }, 401);
 
   try {
@@ -29,9 +30,11 @@ export default async (req) => {
       if (clean.length === 0) return json({ error: "Select at least one field" }, 400);
       await saveLookupSettings(clean, session.u);
       console.log(`[settings] ${session.u} saved ${clean.length} lookup fields`);
+      await logActivity(session, { area: "settings", action: "lookup-fields", summary: `Saved ${clean.length} lookup fields` });
     } else if (req.method === "DELETE") {
       await resetLookupSettings();
       console.log(`[settings] ${session.u} reset lookup fields to recommended`);
+      await logActivity(session, { area: "settings", action: "lookup-fields-reset", summary: "Reset the lookup fields to recommended" });
     } else if (req.method !== "GET") {
       return json({ error: "Method not allowed" }, 405);
     }

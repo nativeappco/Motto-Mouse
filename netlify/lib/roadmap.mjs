@@ -144,13 +144,13 @@ export async function updateItem(id, fields) {
 }
 
 // Puts an item in a column before another item (or last when before is empty), and renumbers that column.
-// Returns the column's items as { id, phase, sort }.
+// Returns the item's title and the column's items as { id, phase, sort }.
 export async function moveItem(id, phase, before) {
   if (!PHASE_KEYS.includes(phase)) throw new InputError(`Unknown phase: ${phase}`);
   const client = await pool().connect();
   try {
     await client.query("BEGIN");
-    const found = await client.query("SELECT id FROM roadmap_items WHERE id = $1 FOR UPDATE", [id]);
+    const found = await client.query("SELECT id, title FROM roadmap_items WHERE id = $1 FOR UPDATE", [id]);
     if (!found.rows[0]) throw new NotFoundError("That item no longer exists");
     const { rows } = await client.query(
       "SELECT id FROM roadmap_items WHERE phase = $1 AND id <> $2 ORDER BY sort, id FOR UPDATE",
@@ -170,7 +170,7 @@ export async function moveItem(id, phase, before) {
       [phase, ids, ids.map((_, i) => i + 1)]
     );
     await client.query("COMMIT");
-    return result.rows.sort((a, b) => a.sort - b.sort);
+    return { title: found.rows[0].title, column: result.rows.sort((a, b) => a.sort - b.sort) };
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
     throw err;
@@ -180,6 +180,7 @@ export async function moveItem(id, phase, before) {
 }
 
 export async function deleteItem(id) {
-  const { rowCount } = await pool().query("DELETE FROM roadmap_items WHERE id = $1", [id]);
-  if (!rowCount) throw new NotFoundError("That item no longer exists");
+  const { rows } = await pool().query("DELETE FROM roadmap_items WHERE id = $1 RETURNING id, title", [id]);
+  if (!rows[0]) throw new NotFoundError("That item no longer exists");
+  return rows[0];
 }

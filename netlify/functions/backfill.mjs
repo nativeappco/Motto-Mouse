@@ -1,3 +1,4 @@
+import { logActivity } from "../lib/activity.mjs";
 import { randomUUID } from "node:crypto";
 import { getSession, json } from "../lib/auth.mjs";
 import { DRY_RUN_ONLY } from "../lib/box-sync.mjs";
@@ -15,7 +16,7 @@ import { JOBS, listJobs, loadJob, newReport, reportCsv, saveJob, startRun } from
 const METAFIELD = /^[A-Za-z0-9_-]{1,64}\.[A-Za-z0-9_-]{1,64}$/;
 
 export default async (req) => {
-  const session = getSession(req);
+  const session = await getSession(req);
   if (!session) return json({ error: "Not signed in" }, 401);
   const url = new URL(req.url);
 
@@ -33,7 +34,7 @@ export default async (req) => {
           },
         });
       }
-      const { state, report, ...rest } = job;
+      const { state, report, key, ...rest } = job;
       return json({ ...rest, counts: report.counts, truncated: report.truncated, lines: report.lines.slice(0, 200) });
     }
 
@@ -78,6 +79,11 @@ export default async (req) => {
     await saveJob(job);
     await startRun(req, job);
     console.log(`[backfill] ${session.u} started ${job.type} ${job.id}${job.dryRun ? " (dry run)" : ""}`);
+    await logActivity(session, {
+      area: "backfill", action: "start", subject: job.id,
+      summary: `Started ${JOB_LABELS[job.type] ?? job.type}${job.dryRun && job.type !== "audit" ? " (dry run)" : ""}`,
+      details: { type: job.type, dryRun: job.dryRun, options },
+    });
     return json({ id: job.id, type: job.type, dryRun: job.dryRun, status: job.status }, 202);
   } catch (err) {
     console.error("[backfill] error", err);
@@ -102,6 +108,7 @@ async function control(req, session, body) {
     job.stoppedBy = session.u;
     await saveJob(job);
     console.log(`[backfill] ${session.u} stopped ${job.type} ${job.id}`);
+    await logActivity(session, { area: "backfill", action: "stop", subject: job.id, summary: `Stopped ${JOB_LABELS[job.type] ?? job.type}` });
     return json({ id: job.id, status: job.status });
   }
 
@@ -116,8 +123,11 @@ async function control(req, session, body) {
   await saveJob(job);
   await startRun(req, job);
   console.log(`[backfill] ${session.u} resumed ${job.type} ${job.id}`);
+  await logActivity(session, { area: "backfill", action: "resume", subject: job.id, summary: `Resumed ${JOB_LABELS[job.type] ?? job.type}` });
   return json({ id: job.id, status: job.status }, 202);
 }
+
+const JOB_LABELS = { audit: "Audit Shopify", group: "Re-sync existing products", "subcategory-migrate": "Migrate old subcategories" };
 
 function isJobId(value) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value ?? "");

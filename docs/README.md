@@ -15,7 +15,7 @@ Claude can read the stock data too, through Mouse's MCP server. [Connecting Clau
 
 ![Sign in](images/sign-in.jpg)
 
-Sign in with your Mouse login. Everything here is behind it.
+Everything here is behind a sign-in. Anyone with a motto.com.au or nativeappco.com email address can create an account: [Accounts and activity](accounts.md) explains how, and what admins can do.
 
 ## The golden rules
 

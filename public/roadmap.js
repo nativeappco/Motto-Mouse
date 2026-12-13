@@ -1,5 +1,5 @@
 // The Roadmap page: a board of Motto's open work by phase, a changelog of what's done, and a panel per item.
-// Editors (ROADMAP_EDITORS) change items in the panel and drag cards; every write goes through /api/roadmap,
+// Admins change items in the panel and drag cards; every write goes through /api/roadmap,
 // which checks the session again. Changes show straight away and roll back if the server says no.
 
 const FILTERS_KEY = "mouse.roadmap.filters";

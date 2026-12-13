@@ -29,7 +29,7 @@ Done items leave the board and move to **Changelog**, grouped by the month they 
 
 ## Editing
 
-Only roadmap editors can change anything. Everyone else signed in to Mouse can see it all.
+Only admins can change anything (see [roles](accounts.md#roles)). Everyone else signed in to Mouse can see it all. Every change is recorded on the [Activity](accounts.md#activity) page.
 
 - **Change a field**: open the item and edit it. It saves as soon as you leave the field. *Saved* shows at the top of the panel, or what went wrong.
 - **Add an item**: **Add item** at the bottom of a column. It starts in that column (and in the area, owner and status you've filtered by).
@@ -39,12 +39,5 @@ Only roadmap editors can change anything. Everyone else signed in to Mouse can s
 - **Delete**: at the bottom of the panel, then confirm.
 
 ## Setting it up
-
-These live in the Mouse site's environment variables on Netlify.
-
-| Variable | What it does |
-| --- | --- |
-| `APP_USERS` | Extra logins beside the shared one, as `name:password` pairs separated by commas, e.g. `martin:a-long-password`. Passwords can't contain commas. |
-| `ROADMAP_EDITORS` | Logins that can edit the roadmap, separated by commas, e.g. `martin`. |
 
 Areas, phases and statuses are set in `netlify/lib/roadmap-config.mjs`. The items live in the `roadmap_items` table in Netlify Database. `roadmap-seed.json` holds the first 38: `node scripts/roadmap-seed.mjs` turns it into a migration, which adds missing items and never overwrites ones that have been changed since.

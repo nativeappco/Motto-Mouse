@@ -25,6 +25,8 @@
       <a class="nav-link" href="#/mapping" data-nav="mapping">Mapping</a>
       <a class="nav-link" href="#/backfill" data-nav="backfill">Backfill</a>
       <a class="nav-link" href="#/settings" data-nav="settings">Settings</a>
+      <a class="nav-link" href="#/users" data-nav="users" data-admin hidden>Users</a>
+      <a class="nav-link" href="#/activity" data-nav="activity" data-admin hidden>Activity</a>
       <a class="nav-link" href="/help/" id="help-link" target="_blank" rel="noopener">Help</a>
       <span class="header-user" id="header-user"></span>
       <button class="link-button" id="logout-button" type="button">Sign out</button>
@@ -38,19 +40,66 @@
       <div class="login__panel">
         <img class="login__mouse" src="/assets/motto-mouse-logo.jpg" alt="Motto Mouse logo" width="160" height="160">
         <h1 class="h2">Motto Mouse</h1>
-        <p class="subdued">Product data for the Motto team. Sign in to continue.</p>
-        <form id="login-form" class="stack" novalidate>
+        <p class="subdued" id="auth-intro">Product data for the Motto team. Sign in to continue.</p>
+
+        <form id="login-form" class="stack" data-auth="signin" novalidate>
           <label class="field">
-            <span class="field__label">Username</span>
-            <input name="username" autocomplete="username" required>
+            <span class="field__label">Email</span>
+            <input name="email" type="email" autocomplete="username" required>
           </label>
           <label class="field">
             <span class="field__label">Password</span>
             <input name="password" type="password" autocomplete="current-password" required>
           </label>
-          <p class="form-error" id="login-error" role="alert" hidden></p>
+          <p class="form-error" role="alert" hidden></p>
           <button class="button button--block" type="submit">Sign in</button>
+          <p class="auth-links">
+            <button class="link-button" type="button" data-show="signup">Create an account</button>
+            <button class="link-button" type="button" data-show="forgot">Forgot password?</button>
+          </p>
         </form>
+
+        <form id="signup-form" class="stack" data-auth="signup" novalidate hidden>
+          <label class="field">
+            <span class="field__label">Name</span>
+            <input name="name" autocomplete="name" maxlength="100" required>
+          </label>
+          <label class="field">
+            <span class="field__label">Work email</span>
+            <input name="email" type="email" autocomplete="username" required>
+          </label>
+          <label class="field">
+            <span class="field__label">Password</span>
+            <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+          </label>
+          <p class="form-error" role="alert" hidden></p>
+          <button class="button button--block" type="submit">Create account</button>
+          <p class="auth-links"><button class="link-button" type="button" data-show="signin">I have an account</button></p>
+        </form>
+
+        <form id="forgot-form" class="stack" data-auth="forgot" novalidate hidden>
+          <label class="field">
+            <span class="field__label">Email</span>
+            <input name="email" type="email" autocomplete="username" required>
+          </label>
+          <p class="form-error" role="alert" hidden></p>
+          <button class="button button--block" type="submit">Send reset link</button>
+          <p class="auth-links"><button class="link-button" type="button" data-show="signin">Back to sign in</button></p>
+        </form>
+
+        <form id="reset-form" class="stack" data-auth="reset" novalidate hidden>
+          <label class="field">
+            <span class="field__label">New password</span>
+            <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+          </label>
+          <p class="form-error" role="alert" hidden></p>
+          <button class="button button--block" type="submit">Save password</button>
+        </form>
+
+        <div class="stack" data-auth="notice" hidden>
+          <p class="auth-notice" id="auth-notice" role="status"></p>
+          <p class="auth-links"><button class="link-button" type="button" data-show="signin">Back to sign in</button></p>
+        </div>
       </div>
     </section>
 
@@ -137,6 +186,25 @@
       <div class="rm-board" id="rm-board" role="tabpanel" aria-labelledby="rm-tab-board"></div>
       <div class="rm-changelog" id="rm-changelog" role="tabpanel" aria-labelledby="rm-tab-changelog" hidden></div>
       <dialog class="rm-panel" id="rm-panel" aria-labelledby="rm-panel-title"></dialog>
+    </section>
+
+    <!-- Users (admins) -->
+    <section class="page" id="users-view" hidden>
+      <h1 class="h2">Users</h1>
+      <p class="status" id="users-status" role="status" aria-live="polite"></p>
+      <div id="users-list"></div>
+    </section>
+
+    <!-- Activity (admins) -->
+    <section class="page" id="activity-view" hidden>
+      <h1 class="h2">Activity</h1>
+      <div class="activity-filters">
+        <select id="activity-user" aria-label="Person"></select>
+        <select id="activity-area" aria-label="Area"></select>
+      </div>
+      <p class="status" id="activity-status" role="status" aria-live="polite"></p>
+      <div id="activity-list"></div>
+      <button class="button button--ghost" type="button" id="activity-more" hidden>Load more</button>
     </section>
 
     <!-- Settings -->

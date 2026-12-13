@@ -4,7 +4,7 @@ import { EXTRACTS } from "../lib/pdf-extract.mjs";
 import { loadPdfExtractJob, savePdfExtractJob } from "../lib/pdf-extract-jobs.mjs";
 
 export default async (req) => {
-  const session = getSession(req);
+  const session = await getSession(req);
   if (!session) return json({ error: "Not signed in" }, 401);
 
   if (req.method === "GET") {

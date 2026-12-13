@@ -5,13 +5,19 @@
   "scripts": {
     "dev": "netlify dev",
     "test": "node --test",
-    "build:help": "node scripts/build-help.mjs"
+    "build:help": "node scripts/build-help.mjs",
+    "build:identity": "esbuild node_modules/@netlify/identity/dist/main.js --bundle --format=esm --platform=browser --minify --target=es2020 --outfile=public/vendor/netlify-identity.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.0",
-    "@netlify/database": "^2.0.4"
+    "@netlify/database": "^2.0.4",
+    "@netlify/functions": "^7.0.0",
+    "@netlify/identity": "^2.0.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

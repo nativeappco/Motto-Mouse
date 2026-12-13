@@ -1,3 +1,4 @@
+import { logActivity } from "../lib/activity.mjs";
 import { getSession, json } from "../lib/auth.mjs";
 import { BOX_TABLE_ID, getSchema } from "../lib/airtable.mjs";
 import { groupFields } from "../lib/settings.mjs";
@@ -10,7 +11,7 @@ import { extractSources } from "../lib/pdf-extract.mjs";
 // Airtable field → Shopify field mappings. GET returns the mappings plus everything the editor needs
 // (Airtable fields, native Shopify fields, metafield definitions); PUT replaces the whole list.
 export default async (req) => {
-  const session = getSession(req);
+  const session = await getSession(req);
   if (!session) return json({ error: "Not signed in" }, 401);
 
   try {
@@ -27,6 +28,7 @@ export default async (req) => {
       if (result.error) return json({ error: result.error }, 400);
       await saveMappings(result.mappings, session.u);
       console.log(`[mappings] ${session.u} saved ${result.mappings.length} mappings`);
+      await logActivity(session, { area: "mapping", action: "save", summary: `Saved ${result.mappings.length} mapping${result.mappings.length === 1 ? "" : "s"}` });
     } else if (req.method !== "GET") {
       return json({ error: "Method not allowed" }, 405);
     }

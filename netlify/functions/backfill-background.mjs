@@ -1,15 +1,16 @@
 import { getSession } from "../lib/auth.mjs";
-import { loadJob, runJob, saveJob, startRun } from "../lib/backfill.mjs";
+import { hasRunKey, loadJob, runJob, saveJob, startRun } from "../lib/backfill.mjs";
 
 // Works on a backfill job (lib/backfill.mjs) for up to 12 of the 15 minutes a background function gets, then
 // saves where it got to and starts itself again until the job is finished.
 const SLICE_MS = 12 * 60 * 1000;
 
 export default async (req) => {
-  const session = getSession(req);
-  if (!session || req.method !== "POST") return;
+  if (req.method !== "POST") return;
   const { id, run } = await req.json().catch(() => ({}));
   const job = typeof id === "string" && (await loadJob(id));
+  // The job's own key lets a later slice carry on after the starter's sign-in has expired.
+  if (!job || !(hasRunKey(req, job) || (await getSession(req)))) return;
   // `run` stops a second invocation of the same slice from working on the job alongside the first.
   if (!job || job.run !== run || !["queued", "running"].includes(job.status)) return;
 

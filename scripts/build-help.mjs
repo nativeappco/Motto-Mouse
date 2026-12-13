@@ -21,6 +21,7 @@ const PAGES = [
   { src: "mapping.md", out: "mapping.html" },
   { src: "backfill.md", out: "backfill.html" },
   { src: "settings.md", out: "settings.html" },
+  { src: "accounts.md", out: "accounts.html" },
 ];
 // The app's own pages, linked from the header as in Mouse.
 const APP_PAGES = ["Lookup", "Stock", "Roadmap", "Mapping", "Backfill", "Settings"];

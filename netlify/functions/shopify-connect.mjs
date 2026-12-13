@@ -4,7 +4,7 @@ import { ShopifyNotConfigured, authorizeUrl, stateCookie } from "../lib/shopify-
 
 // Starts the one-time Shopify authorisation by sending the signed-in user to Shopify's approval screen.
 export default async (req) => {
-  if (!getSession(req)) return json({ error: "Not signed in" }, 401);
+  if (!(await getSession(req))) return json({ error: "Not signed in" }, 401);
   if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
 
   try {
