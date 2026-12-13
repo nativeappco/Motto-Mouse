@@ -21,6 +21,7 @@
     <nav class="header-actions" id="header-actions" hidden>
       <a class="nav-link" href="#/lookup" data-nav="lookup">Lookup</a>
       <a class="nav-link" href="#/stock" data-nav="stock">Stock</a>
+      <a class="nav-link" href="#/roadmap" data-nav="roadmap">Roadmap</a>
       <a class="nav-link" href="#/mapping" data-nav="mapping">Mapping</a>
       <a class="nav-link" href="#/backfill" data-nav="backfill">Backfill</a>
       <a class="nav-link" href="#/settings" data-nav="settings">Settings</a>
@@ -114,6 +115,28 @@
         </div>
         <pre class="rex-explorer__output" id="rex-output" hidden></pre>
       </details>
+    </section>
+
+    <!-- Roadmap -->
+    <section class="page page--wide" id="roadmap-view" hidden>
+      <div class="rm-head">
+        <h1 class="h2">Roadmap</h1>
+        <div class="rm-tabs" role="tablist" aria-label="Roadmap views">
+          <button class="rm-tab" type="button" role="tab" id="rm-tab-board" data-tab="board" aria-controls="rm-board" aria-selected="true">Board</button>
+          <button class="rm-tab" type="button" role="tab" id="rm-tab-changelog" data-tab="changelog" aria-controls="rm-changelog" aria-selected="false">Changelog</button>
+        </div>
+      </div>
+      <div class="rm-stats" id="rm-stats"></div>
+      <div class="rm-filters">
+        <input type="search" id="rm-q" placeholder="Search" aria-label="Search" autocomplete="off">
+        <select id="rm-area" aria-label="Area"></select>
+        <select id="rm-owner" aria-label="Owner"></select>
+        <select id="rm-status" aria-label="Status"></select>
+      </div>
+      <p class="status" id="rm-message" role="status" aria-live="polite"></p>
+      <div class="rm-board" id="rm-board" role="tabpanel" aria-labelledby="rm-tab-board"></div>
+      <div class="rm-changelog" id="rm-changelog" role="tabpanel" aria-labelledby="rm-tab-changelog" hidden></div>
+      <dialog class="rm-panel" id="rm-panel" aria-labelledby="rm-panel-title"></dialog>
     </section>
 
     <!-- Settings -->

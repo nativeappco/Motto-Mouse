@@ -1,3 +1,5 @@
+import { createRoadmap } from "./roadmap.js";
+
 const $ = (sel) => document.querySelector(sel);
 
 const views = {
@@ -7,6 +9,7 @@ const views = {
   settings: $("#settings-view"),
   mapping: $("#mapping-view"),
   backfill: $("#backfill-view"),
+  roadmap: $("#roadmap-view"),
 };
 const state = {
   signedIn: false,
@@ -30,7 +33,7 @@ const state = {
 // ---------- Routing ----------
 function currentRoute() {
   const r = location.hash.replace(/^#\/?/, "").split("?")[0];
-  return ["settings", "mapping", "backfill", "stock"].includes(r) ? r : "lookup";
+  return ["settings", "mapping", "backfill", "stock", "roadmap"].includes(r) ? r : "lookup";
 }
 
 function show(view) {
@@ -54,6 +57,7 @@ function route() {
   } else if (view === "mapping") loadMapping();
   else if (view === "backfill") loadBackfill();
   else if (view === "stock") openStock();
+  else if (view === "roadmap") roadmap.open();
   else $("#lookup-input").focus();
 }
 
@@ -75,6 +79,8 @@ async function api(path, options = {}) {
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
   return data;
 }
+
+const roadmap = createRoadmap({ api, el });
 
 // ---------- Auth ----------
 async function init() {
@@ -129,6 +135,7 @@ $("#logout-button").addEventListener("click", async () => {
   state.prompts = null;
   state.mapping = null;
   state.mappingRows = [];
+  roadmap.reset();
   $("#results").replaceChildren();
   $("#detail").replaceChildren();
   $("#lookup-empty").hidden = false;

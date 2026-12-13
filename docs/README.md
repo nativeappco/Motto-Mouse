@@ -1,11 +1,12 @@
 # Getting started with Mouse
 
-Mouse pulls product data out of Airtable and pushes it into Shopify, and lines Shopify's stock up against Retail Express. Five pages, five jobs:
+Mouse pulls product data out of Airtable and pushes it into Shopify, and lines Shopify's stock up against Retail Express. Six pages, six jobs:
 
 | Page | What it does |
 | --- | --- |
 | [Lookup](lookup.md) | Find any product in Airtable and see if it's in Shopify |
 | [Stock](stock.md) | Audit one SKU's stock, sales and movements in Rex and Shopify side by side |
+| [Roadmap](roadmap.md) | Motto's open work by phase, and a changelog of what's shipped |
 | [Mapping](mapping.md) | Decide which Airtable field lands in which Shopify field |
 | [Backfill](backfill.md) | Check Shopify, fix old products in bulk |
 | [Settings](settings.md) | Tech pack prompt and which fields Lookup shows |
