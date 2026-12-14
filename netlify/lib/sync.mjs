@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { applyMode, coerce, jsonValue, parseTarget, resolveTarget, unknownChoices, withPrefix } from "./mapping.mjs";
+import { COLOUR_METAOBJECT, filterColoursFor } from "./colours.mjs";
+import { applyMode, coerce, flatten, jsonValue, parseTarget, resolveTarget, unknownChoices, withPrefix } from "./mapping.mjs";
 import { nativeField } from "./shopify-fields.mjs";
 
 // Works out what a sync would change: applies the saved mappings to an Airtable record and compares the
@@ -211,7 +212,16 @@ export function buildPreview(record, product, mappings, definitions) {
         group.forEach((m, i) => {
           if (!sources[i]) return reasons.push("The Airtable field no longer exists");
           // Rules give every value they found; a field that holds one value takes the first rule's.
-          const raw = m.rules && target.kind !== "list" ? sources[i].value?.[0] ?? null : sources[i].value;
+          let raw = m.rules && target.kind !== "list" ? sources[i].value?.[0] ?? null : sources[i].value;
+          // The colour filter takes filter colours, not colour names: "CHOC/PINK" goes in as Brown and Pink.
+          // Rules name the filter colours themselves.
+          if (target.metaobjectType === COLOUR_METAOBJECT && !m.rules) {
+            const names = flatten(raw);
+            const { colours, found } = filterColoursFor(names);
+            const unknown = found.filter((f) => !f.colours.length).map((f) => f.name);
+            if (names.length && !colours.length) return reasons.push(`No filter colour for “${unknown[0]}”: add a rule on the colourway, or add it to the colour table`);
+            raw = colours;
+          }
           let incoming = withPrefix(coerce(raw, target.kind, target.choices), m.prefix);
           if (incoming == null && sources[i].emptyReason) return reasons.push(sources[i].emptyReason);
           // Values that aren't among the metafield's choices are left out; say so when that leaves nothing.
@@ -224,9 +234,10 @@ export function buildPreview(record, product, mappings, definitions) {
           if (incoming != null && m.replaces && value != null && value !== "" && !m.replaces.includes(value)) {
             return reasons.push(`Already set to “${value}” in Shopify, which Mouse leaves alone`);
           }
-          // Rules only ever add metaobject entries (badges), like tags.
+          // Rules only ever add metaobject entries (badges), like tags. The colour filter is the one list of
+          // entries written in full: it holds exactly the colourway's filter colours.
           const kind = target.kind === "reference-list" ? "list" : target.kind;
-          const mode = target.kind === "reference-list" ? "merge" : m.mode;
+          const mode = target.kind === "reference-list" && !m.builtin?.colours ? "merge" : m.mode;
           const result = applyMode(mode, kind, value, incoming);
           if (result.action === "set") {
             value = result.value;

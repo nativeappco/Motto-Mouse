@@ -37,11 +37,27 @@ Badge rules add a badge from the Product Badges list. Badges are only ever added
 
 ## Colour filter
 
-The **COLOURWAY** mapping fills **Colour [filter]**, the field behind the colour filter and its swatches on the site. It uses Shopify's existing Color list (Black, Brown, Gold, Navy, Print, Stripe and so on), so the filter keeps working as it does now.
+**Colour [filter]** is the field behind the colour filter on the site. Mouse fills it by itself, from the box's **REX Col Name** (or **COLOURWAY** if that's empty), with Motto's filter colours:
 
-- Mouse matches the colourway to a colour by name, whatever the case. **GOLD** becomes **Gold**.
-- Colours are only added, never removed.
-- A colourway that isn't on the list, like **CHOC**, is skipped and the preview says why. To fill those, add a Rules row on COLOURWAY, eg **CHOC** → **brown**.
+Animal Print, Black, Blue, Brown, Green, Neutral, Orange, Pink, Print, Purple, Red, White, Yellow, Denim, Gold, Silver, Grey, Stripe, Navy.
+
+How a Rex colour name becomes filter colours:
+
+- **On the colour sheet:** the 618 Rex colour names on Motto's "Colour Filters - REX colours applied" sheet get exactly the sheet's colours. **CHOC/PINK** is Brown and Pink. **BLACK ANIMAL** is Black and Animal Print.
+- **Not on the sheet:** Mouse reads the name word by word. Every word that names a colour or a pattern counts, and short forms like BLK, BRWN, NVY and WHT are known. **PLUM STRIPE** is Purple and Stripe. **DUSTY ORCHID** is Pink and Purple. Run-together names like **NAVYSPECKLE** are split too.
+- **Nothing recognised:** the field is left as it is and the preview says why. Add a Rules row on COLOURWAY that writes the colour to Colour [filter], eg **ZIGGY** → **purple**. Rules add to what the sheet gives; they don't replace it.
+
+Check any name on the Mapping page: type it into the **Colour filter** box and Mouse shows what it gets and where that came from.
+
+Mouse writes the full list each time, so a product's filter colours are always those for its colourway. It only ever writes the colours above. To change what a name on the sheet gets, send an updated sheet and it's loaded into Mouse.
+
+### Keeping Shopify's Color list clean
+
+The filter colours are entries of Shopify's **Color** metaobject, which Colour [filter] picks from. Shopify also adds an entry whenever someone types a new colour into a product's **Category → Color** field, and the Colour [filter] picker lets staff add entries too, so the list can't be locked. What Mouse does instead:
+
+- The Mapping page lists any entries beyond the filter colours. Right now: Beige, Ivory, Khaki, Metallic, Natural, Pattern and Tan.
+- Mouse never writes those, and a re-sync of Colour [filter] on the Backfill page replaces them with the right colours on every product with a box.
+- After that, delete them in Shopify (**Content → Metaobjects → Color**) so they can't be picked again, and check the filter in the theme shows the 19 colours.
 
 ## Tag prefix
 

@@ -5,6 +5,7 @@ import { getMetafieldDefinitions, scopesMissing, ShopifyNotConfigured } from "..
 import { NATIVE_FIELDS, metafieldKind } from "../lib/shopify-fields.mjs";
 import { RULE_KINDS, definitionsFor, loadMappings, modesFor, resolveTarget, saveMappings, validateMappings } from "../lib/mapping.mjs";
 import { describeBuiltins, mappingTargets } from "../lib/builtin-mappings.mjs";
+import { describeColours } from "../lib/colours.mjs";
 import { extractSources } from "../lib/pdf-extract.mjs";
 
 // Airtable field → Shopify field mappings. GET returns the mappings plus everything the editor needs
@@ -60,6 +61,8 @@ export default async (req) => {
       targets: buildTargets(shopify.definitions),
       // Applied on every sync without being set up here; listed so it's clear what else gets written.
       builtIn: describeBuiltins(saved.mappings, shopify.definitions),
+      // The colour filter's standing in Shopify (colours.mjs).
+      colours: describeColours(shopify.definitions),
     });
   } catch (err) {
     console.error("[mappings] error", err);
