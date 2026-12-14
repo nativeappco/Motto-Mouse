@@ -22,7 +22,7 @@ Got a box number and need to know what's going on with it? This is your page.
 - **Filter fields** to find one field fast.
 - **Hide empty fields** to see only what's filled in.
 - **Show all fields** to see everything in the Airtable record, not just the shortlist.
-- **Choose fields** takes you to [Settings](settings.md) to change the shortlist.
+- **Choose fields** takes you to [Lookup fields](settings.md#lookup-fields) to change the shortlist.
 
 The counter on the right (eg "13 of 27 fields filled") is a quick read on how complete the product is.
 

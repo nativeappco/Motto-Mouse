@@ -24,9 +24,7 @@
       <a class="nav-link" href="/#/lookup">Lookup</a>
       <a class="nav-link" href="/#/stock">Stock</a>
       <a class="nav-link" href="/#/roadmap">Roadmap</a>
-      <a class="nav-link" href="/#/mapping">Mapping</a>
-      <a class="nav-link" href="/#/backfill">Backfill</a>
-      <a class="nav-link" href="/#/settings">Settings</a>
+      <a class="nav-link" href="/#/lookup">Open Mouse</a>
       <a class="nav-link" href="/help/" aria-current="page">Help</a>
     </nav>
   </header>
@@ -36,13 +34,16 @@
       <p class="h5 help-nav__heading">Help center</p>
       <ol>
           <li><a href="index.html">Getting started</a></li>
+          <li class="help-nav__group">Everyday</li>
           <li><a href="lookup.html">Lookup</a></li>
           <li><a href="stock.html">Stock</a></li>
           <li><a href="roadmap.html">Roadmap</a></li>
-          <li><a href="claude.html">Claude</a></li>
-          <li><a href="mapping.html">Mapping</a></li>
-          <li><a href="backfill.html">Backfill</a></li>
+          <li class="help-nav__group">Shopify</li>
+          <li><a href="mapping.html">Field mapping</a></li>
+          <li><a href="backfill.html">Bulk jobs</a></li>
+          <li class="help-nav__group">Settings</li>
           <li><a href="settings.html">Settings</a></li>
+          <li><a href="claude.html">Claude</a></li>
           <li><a href="accounts.html" aria-current="page">Accounts and activity</a><ul class="help-nav__toc"><li><a href="#creating-an-account">Creating an account</a></li><li><a href="#roles">Roles</a></li><li><a href="#users">Users</a></li><li><a href="#activity">Activity</a></li><li><a href="#setting-it-up">Setting it up</a></li></ul></li>
       </ol>
     </aside>
@@ -55,7 +56,7 @@
       <p>The link only works once. If it has expired, create the account again or use <strong>Forgot password?</strong></p>
       <p><strong>Forgot password?</strong> emails a link that opens a form to choose a new password.</p>
       <h2 id="roles" class="help-h2">Roles</h2>
-      <div class="help-table"><table><thead><tr><th>Role</th><th>Can do</th></tr></thead><tbody><tr><td><strong>Team</strong></td><td>Everything in Mouse except the three things below. Every new account starts here.</td></tr><tr><td><strong>Admin</strong></td><td>Also edits the roadmap, and sees the <strong>Users</strong> and <strong>Activity</strong> pages.</td></tr></tbody></table></div>
+      <div class="help-table"><table><thead><tr><th>Role</th><th>Can do</th></tr></thead><tbody><tr><td><strong>Team</strong></td><td>Everything in Mouse except the three things below. Every new account starts here.</td></tr><tr><td><strong>Admin</strong></td><td>Also edits the roadmap, and sees the <strong>Users</strong> and <strong>Activity</strong> pages, at the bottom of the <strong>Settings</strong> menu.</td></tr></tbody></table></div>
       <p>martin@nativeappco.com is always an admin, and can't be changed or removed.</p>
       <h2 id="users" class="help-h2">Users</h2>
       <p>Admins only. Lists everyone with an account.</p>
@@ -72,7 +73,7 @@
       <p>The activity log is the <code>activity_log</code> table in Netlify Database. Who can sign up, and who is always an admin, are set in <code>netlify/lib/access.mjs</code>.</p>
 
       <nav class="help-pager" aria-label="Previous and next page">
-        <a class="help-pager__prev" href="settings.html"><span class="h5">Previous</span>Settings</a>
+        <a class="help-pager__prev" href="claude.html"><span class="h5">Previous</span>Claude</a>
         <span></span>
       </nav>
     </article>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Backfill · Motto Mouse help</title>
+  <title>Bulk jobs · Motto Mouse help</title>
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
   <link rel="icon" href="/assets/favicon.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,9 +24,7 @@
       <a class="nav-link" href="/#/lookup">Lookup</a>
       <a class="nav-link" href="/#/stock">Stock</a>
       <a class="nav-link" href="/#/roadmap">Roadmap</a>
-      <a class="nav-link" href="/#/mapping">Mapping</a>
-      <a class="nav-link" href="/#/backfill">Backfill</a>
-      <a class="nav-link" href="/#/settings">Settings</a>
+      <a class="nav-link" href="/#/lookup">Open Mouse</a>
       <a class="nav-link" href="/help/" aria-current="page">Help</a>
     </nav>
   </header>
@@ -36,21 +34,24 @@
       <p class="h5 help-nav__heading">Help center</p>
       <ol>
           <li><a href="index.html">Getting started</a></li>
+          <li class="help-nav__group">Everyday</li>
           <li><a href="lookup.html">Lookup</a></li>
           <li><a href="stock.html">Stock</a></li>
           <li><a href="roadmap.html">Roadmap</a></li>
-          <li><a href="claude.html">Claude</a></li>
-          <li><a href="mapping.html">Mapping</a></li>
-          <li><a href="backfill.html" aria-current="page">Backfill</a><ul class="help-nav__toc"><li><a href="#1-audit-shopify">1. Audit Shopify</a></li><li><a href="#2-re-sync-existing-products">2. Re-sync existing products</a></li><li><a href="#3-migrate-old-subcategories">3. Migrate old subcategories</a></li></ul></li>
+          <li class="help-nav__group">Shopify</li>
+          <li><a href="mapping.html">Field mapping</a></li>
+          <li><a href="backfill.html" aria-current="page">Bulk jobs</a><ul class="help-nav__toc"><li><a href="#1-audit-shopify">1. Audit Shopify</a></li><li><a href="#2-re-sync-existing-products">2. Re-sync existing products</a></li><li><a href="#3-migrate-old-subcategories">3. Migrate old subcategories</a></li></ul></li>
+          <li class="help-nav__group">Settings</li>
           <li><a href="settings.html">Settings</a></li>
+          <li><a href="claude.html">Claude</a></li>
           <li><a href="accounts.html">Accounts and activity</a></li>
       </ol>
     </aside>
 
     <article class="help-article">
-      <h1 class="h2">Backfill</h1>
-      <p class="help-lede">Mapping looks after products going forward. Backfill fixes the thousands already sitting in Shopify.</p>
-      <figure class="help-shot"><img src="images/backfill.jpg" alt="Backfill page" width="800" height="500" loading="lazy"></figure>
+      <h1 class="h2">Bulk jobs</h1>
+      <p class="help-lede">In the <strong>Shopify</strong> menu. Field mapping looks after products going forward. Bulk jobs fix the thousands already sitting in Shopify.</p>
+      <figure class="help-shot"><img src="images/backfill.jpg" alt="Bulk jobs page" width="800" height="500" loading="lazy"></figure>
       <p>Three tools, use them in this order.</p>
       <h2 id="1-audit-shopify" class="help-h2">1. Audit Shopify</h2>
       <p><strong>Read only.</strong> Scans every product and tells you what's what:</p>
@@ -64,11 +65,11 @@
       <p>The real run writes to live products. Always dry run first. Always.</p>
       <h2 id="3-migrate-old-subcategories" class="help-h2">3. Migrate old subcategories</h2>
       <p>Moves the values in the old subcategory fields (<code>custom.sub_categories</code>, <code>custom.subcategories</code>) into the new subcategory field. Both old fields are filled in for you; pick the new field, then run.</p>
-      <p>The translation comes from the Rules on the Mapping page that write to the new field. An old value that matches a rule's Airtable value becomes that rule's value. Values already in the new field are kept, the old fields aren't changed, and old values with no rule are listed in the report.</p>
+      <p>The translation comes from the Rules in <a href="mapping.html#rules">Field mapping</a> that write to the new field. An old value that matches a rule's Airtable value becomes that rule's value. Values already in the new field are kept, the old fields aren't changed, and old values with no rule are listed in the report.</p>
       <p>Waiting on Motto to confirm the final subcategory list before this one goes live.</p>
 
       <nav class="help-pager" aria-label="Previous and next page">
-        <a class="help-pager__prev" href="mapping.html"><span class="h5">Previous</span>Mapping</a>
+        <a class="help-pager__prev" href="mapping.html"><span class="h5">Previous</span>Field mapping</a>
         <a class="help-pager__next" href="settings.html"><span class="h5">Next</span>Settings</a>
       </nav>
     </article>

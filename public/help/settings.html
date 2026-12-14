@@ -24,9 +24,7 @@
       <a class="nav-link" href="/#/lookup">Lookup</a>
       <a class="nav-link" href="/#/stock">Stock</a>
       <a class="nav-link" href="/#/roadmap">Roadmap</a>
-      <a class="nav-link" href="/#/mapping">Mapping</a>
-      <a class="nav-link" href="/#/backfill">Backfill</a>
-      <a class="nav-link" href="/#/settings">Settings</a>
+      <a class="nav-link" href="/#/lookup">Open Mouse</a>
       <a class="nav-link" href="/help/" aria-current="page">Help</a>
     </nav>
   </header>
@@ -36,32 +34,35 @@
       <p class="h5 help-nav__heading">Help center</p>
       <ol>
           <li><a href="index.html">Getting started</a></li>
+          <li class="help-nav__group">Everyday</li>
           <li><a href="lookup.html">Lookup</a></li>
           <li><a href="stock.html">Stock</a></li>
           <li><a href="roadmap.html">Roadmap</a></li>
-          <li><a href="claude.html">Claude</a></li>
-          <li><a href="mapping.html">Mapping</a></li>
-          <li><a href="backfill.html">Backfill</a></li>
+          <li class="help-nav__group">Shopify</li>
+          <li><a href="mapping.html">Field mapping</a></li>
+          <li><a href="backfill.html">Bulk jobs</a></li>
+          <li class="help-nav__group">Settings</li>
           <li><a href="settings.html" aria-current="page">Settings</a><ul class="help-nav__toc"><li><a href="#tech-pack-pdf-prompt">Tech pack PDF prompt</a></li><li><a href="#lookup-fields">Lookup fields</a></li></ul></li>
+          <li><a href="claude.html">Claude</a></li>
           <li><a href="accounts.html">Accounts and activity</a></li>
       </ol>
     </aside>
 
     <article class="help-article">
       <h1 class="h2">Settings</h1>
-      <p class="help-lede">Two things live here. Set them and forget them.</p>
+      <p class="help-lede">The <strong>Settings</strong> menu in the header has two set-and-forget pages, <strong>Lookup fields</strong> and <strong>Tech pack prompt</strong>, plus the <a href="stock.html#rex-explorer">Rex explorer</a>, <a href="claude.html">Connect Claude</a> and, for admins, <a href="accounts.html">Users and Activity</a>.</p>
       <figure class="help-shot"><img src="images/settings.jpg" alt="Settings" width="800" height="500" loading="lazy"></figure>
       <h2 id="tech-pack-pdf-prompt" class="help-h2">Tech pack PDF prompt</h2>
       <p>The instructions Mouse uses to read tech pack PDFs and pull out the details. It uses the default prompt unless you change it.</p>
-      <p>Click <strong>Edit</strong> to tweak it. Only touch it if the tech pack fields are coming through wrong.</p>
+      <p>Edit it in the box and <strong>Save changes</strong>. Only touch it if the tech pack fields are coming through wrong.</p>
       <h2 id="lookup-fields" class="help-h2">Lookup fields</h2>
       <p>Picks which Airtable fields show on <a href="lookup.html">Lookup</a>. There are 113 in Airtable. Nobody needs all 113.</p>
       <ul><li><strong>REC</strong> marks Motto's recommended fields. 27 by default.</li><li>Tick or untick to add or drop a field. <strong>Select all</strong> and <strong>Clear</strong> work per group.</li><li><strong>Filter fields</strong> to find one fast.</li><li><strong>Refresh from Airtable</strong> pulls in any new fields someone's added to the BOX #S table.</li><li><strong>Reset to recommended</strong> puts it back to the 27 if you've made a mess.</li></ul>
       <p>Hit <strong>Save</strong> when you're done. This only changes what Lookup shows. It doesn't touch the sync.</p>
 
       <nav class="help-pager" aria-label="Previous and next page">
-        <a class="help-pager__prev" href="backfill.html"><span class="h5">Previous</span>Backfill</a>
-        <a class="help-pager__next" href="accounts.html"><span class="h5">Next</span>Accounts and activity</a>
+        <a class="help-pager__prev" href="backfill.html"><span class="h5">Previous</span>Bulk jobs</a>
+        <a class="help-pager__next" href="claude.html"><span class="h5">Next</span>Claude</a>
       </nav>
     </article>
   </main>
