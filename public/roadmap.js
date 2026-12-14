@@ -111,8 +111,8 @@ export function createRoadmap({ api, el }) {
     const open = rm.items.filter((i) => i.status !== "done");
     const stats = [
       ["Open", open.filter((i) => i.phase !== "parked").length],
-      ["Before Christmas", open.filter((i) => i.phase === "before_christmas").length],
-      ["Extra day", open.filter((i) => i.phase === "extra_day").length],
+      ["Triage", open.filter((i) => i.phase === "triage").length],
+      ["This Month", open.filter((i) => i.phase === "this_month").length],
       ["Waiting on Motto", open.filter((i) => i.status === "waiting").length],
     ];
     $("#rm-stats").replaceChildren(...stats.map(([label, n]) => el("div", { class: "rm-stat" }, [el("b", {}, String(n)), el("span", {}, label)])));

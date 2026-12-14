@@ -77,7 +77,7 @@ const phaseLabel = (key) => PHASES.find((p) => p.key === key)?.label ?? key;
 const statusLabel = (key) => STATUSES.find((s) => s.key === key)?.label ?? key;
 const FIELD_NAMES = { title: "title", area: "area", phase: "phase", owner: "owner", urgent: "urgent", notes: "notes", links: "links", source: "source" };
 
-// "Set "Saved size" to Done", "Moved "Search" to January", or "Changed notes on "Search"".
+// "Set "Saved size" to Done", "Moved "Search" to Next Month", or "Changed notes on "Search"".
 function changeSummary(item, fields) {
   const keys = Object.keys(fields);
   if (keys.length === 1 && keys[0] === "status") return `Set "${item.title}" to ${statusLabel(item.status)}`;

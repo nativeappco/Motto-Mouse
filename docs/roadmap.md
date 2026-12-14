@@ -4,7 +4,7 @@ Motto's open work in one place, and everything that's shipped.
 
 ## The board
 
-One column per phase: **Before Christmas**, **Extra day**, **January**, **Later** and **Parked**. The number next to each is how many items are showing in it.
+One column per phase: **Triage**, **This Month**, **Next Month**, **Later** and **Parked**. New things land in Triage until they have a month. The number next to each is how many items are showing in it.
 
 Each card shows the item's status, its area, who owns it and how many links it has. **Urgent** items carry a red pill.
 

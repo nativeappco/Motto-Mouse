@@ -556,7 +556,7 @@ select:focus { outline: 2px solid var(--color-black); outline-offset: 1px; }
   display: flex; justify-content: space-between; align-items: baseline; gap: var(--gap-sm);
   margin: 0 0 var(--gap-sm); padding-bottom: var(--gap-xs); border-bottom: 1px solid var(--color-black); font-weight: 400;
 }
-.rm-col--before_christmas .rm-col__head { border-bottom: 3px solid var(--color-accent); }
+.rm-col--this_month .rm-col__head { border-bottom: 3px solid var(--color-accent); }
 .rm-col__count { font-size: var(--font-size--xs); color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .rm-col__cards { display: grid; gap: var(--gap-xs); min-height: 3rem; }
 .rm-add { margin-top: var(--gap-sm); }
