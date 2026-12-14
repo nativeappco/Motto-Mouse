@@ -22,7 +22,8 @@ Run it first. Re-sync won't start until the audit has recorded which group each 
 
 Pushes your current mappings onto products that already exist.
 
-- Tick the fields to write: template, tags, badges, colour, subcategories and so on. Rules are included. Tech pack fields are never re-synced.
+- Tick the fields to write: template, tags, badges, subcategories and so on. Rules are included. Tech pack fields are never re-synced.
+- **Colour [filter]** can be ticked too. It is written in full from each product's Rex colour name (see [Colour filter](mapping.md#colour-filter)), which is how the old Beige, Tan and Khaki entries get replaced across the catalogue.
 - It works through every box with a REX Description, newest first. Only the newest box of each colourway is used.
 
 - **Dry run is on by default.** It works out every change and gives you a CSV report, but writes nothing.

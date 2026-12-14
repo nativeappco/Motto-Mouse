@@ -52,6 +52,7 @@ export function resolveTarget(target, definitions) {
     choices: def.choices,
     references: def.references ?? null,
     choiceLabels: def.choiceLabels ?? null,
+    metaobjectType: def.metaobjectType ?? null,
   };
 }
 
@@ -326,7 +327,8 @@ export function applyMode(mode, kind, existing, incoming) {
   return { action: "skip", reason: `“${mode}” isn't supported for this field` };
 }
 
-function flatten(v) {
+// Every text in an Airtable cell: lookups arrive as lists, selects and linked records as { name }.
+export function flatten(v) {
   if (v == null) return [];
   if (Array.isArray(v)) return v.flatMap(flatten);
   if (typeof v === "object") {

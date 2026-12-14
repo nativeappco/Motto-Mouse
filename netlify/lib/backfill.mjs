@@ -175,7 +175,7 @@ export function colourwayKey(fields) {
 // fields in `targets`. Mappings that read a tech pack PDF are never applied, as that means a Gemini call per
 // product.
 export const groupMappings = (targets = []) => (m) =>
-  m.target === GROUP_TARGET || (targets.includes(m.target) && !m.builtin && !m.sourceFieldId.startsWith("extract:"));
+  m.target === GROUP_TARGET || (targets.includes(m.target) && (!m.builtin || m.builtin.colours) && !m.sourceFieldId.startsWith("extract:"));
 
 async function groupStep(job, deadline) {
   const state = job.state;

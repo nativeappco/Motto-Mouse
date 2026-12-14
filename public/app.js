@@ -927,6 +927,7 @@ function renderMapping() {
     ...rows
   );
   renderBuiltIn(m.builtIn ?? []);
+  renderColours(m.colours);
   updateMappingBar();
 }
 
@@ -945,7 +946,7 @@ function renderBuiltIn(builtIn) {
     ...(builtIn.length
       ? [
           el("h2", { class: "h5 settings-heading" }, "Built-in mappings"),
-          el("p", { class: "subdued" }, "Always sent to Shopify: the source data Product Pelican writes from (overwriting what's there), and the related product group the theme links colourways by. A product joins the group its style's other colourways are in (a new one only if there is none), and a product already in a group stays there. Each needs a product metafield definition in Shopify with the namespace, key and type shown."),
+          el("p", { class: "subdued" }, "Always sent to Shopify: the source data Product Pelican writes from (overwriting what's there), the related product group the theme links colourways by, and the colour filter. A product joins the group its style's other colourways are in (a new one only if there is none), and a product already in a group stays there. The colour filter holds the filter colours for the product's Rex colour name (see below). Each needs a product metafield definition in Shopify with the namespace, key and type shown."),
           el("table", { class: "sync-table builtin-table" }, [
             el("thead", {}, el("tr", {}, ["Shopify metafield", "Sent from", "Status"].map((h) => el("th", { scope: "col" }, h)))),
             el("tbody", {}, builtIn.map((b) =>
@@ -959,6 +960,44 @@ function renderBuiltIn(builtIn) {
         ]
       : [])
   );
+}
+
+// The colour filter (colours.mjs): the filter colours, the Color entries Shopify has beyond them, and a box to
+// see what a Rex colour name gets.
+function renderColours(colours) {
+  const box = $("#mapping-colours");
+  if (!colours) return box.replaceChildren();
+  const missing = colours.filters.filter((f) => f.inShopify === false);
+  const input = el("input", { type: "search", placeholder: "e.g. CHOC/PINK", "aria-label": "Rex colour name", autocomplete: "off" });
+  const result = el("p", { class: "status colour-check__result" }, "");
+  const form = el("form", { class: "colour-check" }, [input, el("button", { class: "button button--ghost", type: "submit" }, "Check"), result]);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = input.value.trim();
+    if (!q) return;
+    result.textContent = "Checking…";
+    try {
+      const r = await api(`/api/colours?q=${encodeURIComponent(q)}`);
+      result.textContent = r.colours.length
+        ? `${r.name} → ${r.colours.map((c) => c.label).join(", ")} (${r.how === "table" ? "from Motto's colour sheet" : "read from the words in the name"})`
+        : `No filter colour for ${r.name}. Add a rule on COLOURWAY that writes it to Colour [filter], or ask for it to be added to the colour sheet.`;
+    } catch (error) {
+      result.textContent = error.message;
+    }
+  });
+  box.replaceChildren(...[
+    el("h2", { class: "h5 settings-heading" }, "Colour filter"),
+    el("p", { class: "subdued" }, `Colour [filter] is filled from the product's REX Col Name (or COLOURWAY): the ${colours.names} Rex colour names on Motto's colour sheet get the sheet's filter colours, and any other name is read word by word (PLUM STRIPE is Purple and Stripe). Mouse writes only these ${colours.filters.length} colours, and writes the full list each time, so a product's filter colours are always those for its colourway. A name Mouse can't read is left as it is, and the sync preview says so.`),
+    el("p", {}, [el("strong", {}, "Filter colours: "), colours.filters.map((f) => f.label).join(", ")]),
+    missing.length ? el("p", { class: "notice" }, `Not in Shopify's Color list yet, so they can't be written: ${missing.map((f) => f.label).join(", ")}. Add them as entries of the Color metaobject in Shopify (Content → Metaobjects → Color).`) : null,
+    colours.extras.length
+      ? el("p", { class: "subdued" }, [
+          el("strong", {}, "Also in Shopify's Color list, never written by Mouse: "),
+          `${colours.extras.map((x) => x.label).join(", ")}. Re-sync Colour [filter] on the Backfill page to replace them on every product with a box, then delete them in Shopify (Content → Metaobjects → Color) so staff can't pick them.`,
+        ])
+      : null,
+    form,
+  ].filter(Boolean));
 }
 
 function renderMappingRow(row, index, saved) {
@@ -1237,8 +1276,13 @@ function renderBackfillTargets() {
   const option = (label, note, attrs) =>
     el("label", { class: "check" }, [el("input", { type: "checkbox", ...attrs }), el("span", {}, [label, note ? el("small", {}, note) : null])]);
   const group = m.builtIn?.find((b) => b.metafield.endsWith(".related_product_group"));
+  // Built-ins the re-sync can write (the colour filter), unless a mapping above has replaced them.
+  const builtins = (m.builtIn ?? []).filter((b) => b.resync && b.status !== "overridden");
   box.replaceChildren(
     option("Related product group", group && group.status !== "ready" ? BUILTIN_STATUS[group.status](group) : "Always written", { checked: true, disabled: true }),
+    ...builtins.map((b) =>
+      option(b.name, b.status === "ready" ? `Built in, from ${b.sources.join(", ")}` : BUILTIN_STATUS[b.status](b), { name: "target", value: `product:metafield:${b.metafield}`, disabled: b.status !== "ready" })
+    ),
     ...[...from].map(([target, sources]) =>
       option(targetById(target)?.label ?? target, `From ${[...new Set(sources)].join(", ")}`, { name: "target", value: target })
     )

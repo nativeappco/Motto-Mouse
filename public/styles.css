@@ -429,6 +429,9 @@ select:focus { outline: 2px solid var(--color-black); outline-offset: 1px; }
 .builtin-table { margin-top: 0; }
 .builtin-table tr > :nth-child(2) { width: auto; }
 .builtin-table td:last-child { width: 30%; white-space: normal; }
+.colour-check { display: flex; flex-wrap: wrap; gap: var(--gap-sm); align-items: center; margin-top: var(--gap-lg); }
+.colour-check input { max-width: 16rem; }
+.colour-check__result { flex-basis: 100%; margin: var(--gap-xs) 0 0; }
 .sync__requests { margin-top: var(--gap-sm); font-size: var(--font-size--xs); }
 .sync__requests summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .sync__requests pre {

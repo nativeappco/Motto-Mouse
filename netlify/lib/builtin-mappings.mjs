@@ -46,6 +46,18 @@ export const BUILTINS = [
     fields: ["REX Description"],
     group: true,
   },
+  // The colour filter: the Rex colour name turned into Motto's filter colours (see colours.mjs). Written in
+  // full, so a product's filter colours are always those for its colourway. Rules on the colourway that write
+  // to it add their colours as well.
+  {
+    namespace: "custom",
+    key: "colour",
+    name: "Colour [filter]",
+    type: "list.metaobject_reference",
+    fields: [["REX Col Name", "COLOURWAY"]],
+    colours: true,
+    resync: true,
+  },
 ];
 
 export const builtinMetafield = (b) => `${b.namespace ?? NAMESPACE}.${b.key}`;
@@ -162,26 +174,29 @@ export function builtinMappings(table) {
       sourceFieldId,
       target: builtinTarget(b),
       mode: "replace",
-      builtin: { name: b.name, type: b.type, ...(b.group && { group: true }) },
+      builtin: { name: b.name, type: b.type, ...(b.group && { group: true }), ...(b.colours && { colours: true }) },
     }));
   });
 }
 
 // Every mapping a sync applies: the built-in ones, those saved in Mapping, then one per Shopify field the rules
-// write to. A built-in gives way to anything saved for its Shopify field.
+// write to. A built-in gives way to anything saved for its Shopify field, except that rules add to the colour
+// filter rather than replace it (a rule can cover a colour name Mouse can't read).
 export function withBuiltins(saved, table) {
   const direct = saved.filter((m) => m.mode !== "rules");
-  const taken = new Set(saved.flatMap(mappingTargets));
-  return [...builtinMappings(table).filter((m) => !taken.has(m.target)), ...direct, ...ruleMappings(saved)];
+  return [...builtinMappings(table).filter((m) => !overridden(m.builtin, m.target, saved)), ...direct, ...ruleMappings(saved)];
+}
+
+function overridden(builtin, target, saved) {
+  return saved.some((m) => (m.mode !== "rules" || !builtin.colours) && mappingTargets(m).includes(target));
 }
 
 // The built-in mappings as the Mapping page lists them, with where each one stands in Shopify.
 export function describeBuiltins(saved, definitions) {
-  const taken = new Set(saved.flatMap(mappingTargets));
   return BUILTINS.map((b) => {
     const namespace = b.namespace ?? NAMESPACE;
     const definition = definitions?.product.find((d) => d.namespace === namespace && d.key === b.key);
-    const status = taken.has(builtinTarget(b))
+    const status = overridden(b, builtinTarget(b), saved)
       ? "overridden"
       : !definitions
         ? "unknown"
@@ -197,6 +212,8 @@ export function describeBuiltins(saved, definitions) {
       status,
       foundType: definition?.type ?? null,
       sources: b.source ? [b.name] : b.fields.map((names) => [].concat(names).join(", or ")),
+      // Built-ins the Backfill page's re-sync can be asked to write (the group is always written).
+      resync: Boolean(b.resync),
     };
   });
 }

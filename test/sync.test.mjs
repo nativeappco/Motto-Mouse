@@ -19,6 +19,8 @@ import { EXTRACTS, extractSources, firstPdf, promptHash, sectionText, sourceText
 import { applyChanges, buildRequests, skuMatches } from "../netlify/lib/shopify-products.mjs";
 import { buildPreview, mappedKeys } from "../netlify/lib/sync.mjs";
 import { missingScopes } from "../netlify/lib/shopify-auth.mjs";
+import { describeColours, FILTER_HANDLES, FILTERS, filterColours } from "../netlify/lib/colours.mjs";
+import { TABLE } from "../netlify/lib/colour-table.mjs";
 
 test("an Airtable SKU matches every size of that product and nothing else", () => {
   for (const value of ["9166_", "9166", " 9166_ "]) {
@@ -944,4 +946,107 @@ test("a report counts every outcome and its CSV quotes what needs quoting", () =
   const csv = reportCsv(report).split("\n");
   assert.equal(csv[0], "outcome,box,recordId,productId,product,field,before,after,detail");
   assert.equal(csv[1], 'written,B7267,,,"Glow ""Madrid"", Teal",,,"a, b",');
+});
+
+// ---------- The colour filter (colours.mjs) ----------
+const colourFilter = (entries) => ({
+  product: [
+    {
+      namespace: "custom",
+      key: "colour",
+      name: "Colour [filter]",
+      type: "list.metaobject_reference",
+      metaobjectType: "shopify--color-pattern",
+      choices: entries ? Object.keys(entries) : null,
+      choiceLabels: entries ? Object.fromEntries(Object.keys(entries).map((h) => [h, h])) : null,
+      references: entries,
+    },
+  ],
+  variant: [],
+});
+const ENTRIES = Object.fromEntries(FILTER_HANDLES.map((h, i) => [h, `gid://shopify/Metaobject/${i + 1}`]));
+const colourBuiltin = () => builtinMappings(boxTable).filter((m) => m.builtin.colours);
+// A box as loadRecord (box-sync.mjs) gives it: with the "first of" field the built-in reads.
+const colourBox = (rex, colourway = null) => {
+  const box = { fields: [{ id: "fldId2", name: "REX Col Name", value: rex }, { id: "fldId3", name: "COLOURWAY", value: colourway }] };
+  addFirstOfFields(box, colourBuiltin().map((m) => m.sourceFieldId));
+  return box;
+};
+const coloursOf = (change) => JSON.parse(change.value).map((id) => Object.keys(ENTRIES).find((h) => ENTRIES[h] === id));
+
+test("a Rex colour name on the sheet gets the sheet's filter colours; any other is read word by word", () => {
+  assert.deepEqual(filterColours("CHOC/PINK"), { colours: ["brown", "pink"], how: "table" });
+  assert.deepEqual(filterColours(" black animal "), { colours: ["animal-print", "black"], how: "table" });
+  assert.deepEqual(filterColours("Black-Gold Stitch"), { colours: ["black", "gold"], how: "table" });
+  assert.deepEqual(filterColours("PLUM STRIPE"), { colours: ["purple", "stripe"], how: "words" });
+  assert.deepEqual(filterColours("blk/wht"), { colours: ["black", "white"], how: "words" });
+  assert.deepEqual(filterColours("DUSTY ORCHID"), { colours: ["pink", "purple"], how: "words" });
+  assert.deepEqual(filterColours("NAVYSPECKLE"), { colours: ["blue", "print", "navy"], how: "words" });
+  assert.deepEqual(filterColours("ZIGGY"), { colours: [], how: null });
+  assert.deepEqual(filterColours(""), { colours: [], how: null });
+  // Every colour the sheet names is one of the filter colours, and the words know every filter colour's own name.
+  for (const colours of Object.values(TABLE)) for (const c of colours) assert.ok(FILTER_HANDLES.includes(c), c);
+  for (const f of FILTERS) assert.ok(filterColours(f.label).colours.includes(f.handle), f.label);
+});
+
+test("the colour filter is written in full from REX Col Name, or COLOURWAY without one", () => {
+  const defs = colourFilter(ENTRIES);
+  const { rows, changes } = buildPreview(colourBox("CHOC/PINK"), product(), colourBuiltin(), defs);
+  assert.equal(rows[0].label, "Colour [filter]");
+  assert.equal(rows[0].action, "set");
+  assert.deepEqual(coloursOf(changes[0]), ["brown", "pink"]);
+  assert.deepEqual(rows[0].next, ["brown, pink"]);
+
+  // The colourway stands in, and a product's old colours go: the filter holds the colourway's colours and no more.
+  const held = product();
+  held.metafields["custom.colour"] = { type: "list.metaobject_reference", value: JSON.stringify([ENTRIES.black, ENTRIES.gold]) };
+  const fallback = buildPreview(colourBox(null, [{ linkId: "rec1", name: "PLUM STRIPE" }]), held, colourBuiltin(), defs);
+  assert.deepEqual(coloursOf(fallback.changes[0]), ["purple", "stripe"]);
+  assert.deepEqual(fallback.rows[0].current, ["black, gold"]);
+  // The same colours again: nothing to write.
+  assert.equal(buildPreview(colourBox("BLACK/GOLD"), held, colourBuiltin(), defs).rows[0].action, "unchanged");
+});
+
+test("a colour name Mouse can't read leaves the filter alone and says so", () => {
+  const defs = colourFilter(ENTRIES);
+  const unknown = buildPreview(colourBox("ZIGGY"), product(), colourBuiltin(), defs);
+  assert.equal(unknown.rows[0].action, "skip");
+  assert.match(unknown.rows[0].reason, /No filter colour for “ZIGGY”/);
+  assert.equal(unknown.changes.length, 0);
+  const empty = buildPreview(colourBox(null), product(), colourBuiltin(), defs);
+  assert.equal(empty.rows[0].action, "skip");
+  assert.equal(empty.changes.length, 0);
+  // A filter colour Shopify's Color list doesn't have yet is left out, and nothing goes as plain text.
+  const partial = buildPreview(colourBox("CHOC/PINK"), product(), colourBuiltin(), colourFilter({ brown: ENTRIES.brown }));
+  assert.deepEqual(JSON.parse(partial.changes[0].value), [ENTRIES.brown]);
+});
+
+test("rules on the colourway add to the colour filter, and a mapping of its own replaces the built-in", () => {
+  const defs = colourFilter(ENTRIES);
+  const rules = [{ id: "r", sourceFieldId: "fldId3", mode: "rules", rules: [{ is: "ZIGGY", target: "product:metafield:custom.colour", value: "purple" }] }];
+  const all = withBuiltins(rules, boxTable);
+  assert.ok(all.some((m) => m.builtin?.colours));
+  assert.equal(describeBuiltins(rules, defs).find((b) => b.metafield === "custom.colour").status, "ready");
+  // The sheet's colours, then the rule's.
+  const box = colourBox("CHOC", [{ linkId: "rec1", name: "ZIGGY" }]);
+  addRuleFields(box, all);
+  const { changes } = buildPreview(box, product(), all.filter((m) => m.target === "product:metafield:custom.colour"), defs);
+  assert.deepEqual(coloursOf(changes.at(-1)), ["brown", "purple"]);
+
+  const own = [mapping("fldId3", "product:metafield:custom.colour", "merge")];
+  assert.ok(!withBuiltins(own, boxTable).some((m) => m.builtin?.colours));
+  assert.equal(describeBuiltins(own, defs).find((b) => b.metafield === "custom.colour").status, "overridden");
+  // A saved mapping to the filter still translates the colour name, and only adds.
+  const held = product();
+  held.metafields["custom.colour"] = { type: "list.metaobject_reference", value: JSON.stringify([ENTRIES.gold]) };
+  assert.deepEqual(coloursOf(buildPreview(colourBox(null, "CHOC"), held, own, defs).changes[0]), ["gold", "brown"]);
+});
+
+test("the Mapping page is told which filter colours Shopify lacks and which entries are extra", () => {
+  const { filters, extras, names } = describeColours(colourFilter({ black: "gid://1", beige: "gid://2" }));
+  assert.deepEqual(filters.filter((f) => f.inShopify).map((f) => f.handle), ["black"]);
+  assert.equal(filters.filter((f) => f.inShopify === false).length, FILTERS.length - 1);
+  assert.deepEqual(extras, [{ handle: "beige", label: "beige" }]);
+  assert.ok(names > 600);
+  assert.equal(describeColours(null).filters[0].inShopify, null);
 });
