@@ -1,4 +1,4 @@
-# Mapping
+# Field mapping
 
 This is the brain. Each mapping says "take this Airtable field, put it in that Shopify field, like this."
 
@@ -47,7 +47,7 @@ How a Rex colour name becomes filter colours:
 - **Not on the sheet:** Mouse reads the name word by word. Every word that names a colour or a pattern counts, and short forms like BLK, BRWN, NVY and WHT are known. **PLUM STRIPE** is Purple and Stripe. **DUSTY ORCHID** is Pink and Purple. Run-together names like **NAVYSPECKLE** are split too.
 - **Nothing recognised:** the field is left as it is and the preview says why. Add a Rules row on COLOURWAY that writes the colour to Colour [filter], eg **ZIGGY** → **purple**. Rules add to what the sheet gives; they don't replace it.
 
-Check any name on the Mapping page: type it into the **Colour filter** box and Mouse shows what it gets and where that came from.
+Check any name on the **Colour filter** page (**Shopify → Colour filter**): type it into the box and Mouse shows what it gets and where that came from.
 
 Mouse writes the full list each time, so a product's filter colours are always those for its colourway. It only ever writes the colours above. To change what a name on the sheet gets, send an updated sheet and it's loaded into Mouse.
 
@@ -55,8 +55,8 @@ Mouse writes the full list each time, so a product's filter colours are always t
 
 The filter colours are entries of Shopify's **Color** metaobject, which Colour [filter] picks from. Shopify also adds an entry whenever someone types a new colour into a product's **Category → Color** field, and the Colour [filter] picker lets staff add entries too, so the list can't be locked. What Mouse does instead:
 
-- The Mapping page lists any entries beyond the filter colours. Right now: Beige, Ivory, Khaki, Metallic, Natural, Pattern and Tan.
-- Mouse never writes those, and a re-sync of Colour [filter] on the Backfill page replaces them with the right colours on every product with a box.
+- The Colour filter page lists any entries beyond the filter colours. Right now: Beige, Ivory, Khaki, Metallic, Natural, Pattern and Tan.
+- Mouse never writes those, and a re-sync of Colour [filter] in [Bulk jobs](backfill.md) replaces them with the right colours on every product with a box.
 - After that, delete them in Shopify (**Content → Metaobjects → Color**) so they can't be picked again, and check the filter in the theme shows the 19 colours.
 
 ## Tag prefix

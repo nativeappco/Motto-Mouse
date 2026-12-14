@@ -141,7 +141,8 @@ function groupRow(row, group, product, target, targetId) {
 // ---------- Preview ----------
 // Returns { rows, changes, changeCount, fingerprint }.
 // rows are for showing to the user (one per Shopify field); changes are what applyChanges (shopify-products.mjs) writes.
-export function buildPreview(record, product, mappings, definitions) {
+// `colourAdditions` are the colour names added to Motto's colour sheet in Mouse (colour-additions.mjs).
+export function buildPreview(record, product, mappings, definitions, { colourAdditions = {} } = {}) {
   const byTarget = new Map();
   for (const m of mappings) {
     if (!byTarget.has(m.target)) byTarget.set(m.target, []);
@@ -217,9 +218,9 @@ export function buildPreview(record, product, mappings, definitions) {
           // Rules name the filter colours themselves.
           if (target.metaobjectType === COLOUR_METAOBJECT && !m.rules) {
             const names = flatten(raw);
-            const { colours, found } = filterColoursFor(names);
+            const { colours, found } = filterColoursFor(names, colourAdditions);
             const unknown = found.filter((f) => !f.colours.length).map((f) => f.name);
-            if (names.length && !colours.length) return reasons.push(`No filter colour for “${unknown[0]}”: add a rule on the colourway, or add it to the colour table`);
+            if (names.length && !colours.length) return reasons.push(`No filter colour for “${unknown[0]}”: add it to the colour sheet on the Mapping page`);
             raw = colours;
           }
           let incoming = withPrefix(coerce(raw, target.kind, target.choices), m.prefix);

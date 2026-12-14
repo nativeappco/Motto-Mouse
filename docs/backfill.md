@@ -1,8 +1,8 @@
-# Backfill
+# Bulk jobs
 
-Mapping looks after products going forward. Backfill fixes the thousands already sitting in Shopify.
+In the **Shopify** menu. Field mapping looks after products going forward. Bulk jobs fix the thousands already sitting in Shopify.
 
-![Backfill page](images/backfill.jpg)
+![Bulk jobs page](images/backfill.jpg)
 
 Three tools, use them in this order.
 
@@ -38,6 +38,6 @@ The real run writes to live products. Always dry run first. Always.
 
 Moves the values in the old subcategory fields (`custom.sub_categories`, `custom.subcategories`) into the new subcategory field. Both old fields are filled in for you; pick the new field, then run.
 
-The translation comes from the Rules on the Mapping page that write to the new field. An old value that matches a rule's Airtable value becomes that rule's value. Values already in the new field are kept, the old fields aren't changed, and old values with no rule are listed in the report.
+The translation comes from the Rules in [Field mapping](mapping.md#rules) that write to the new field. An old value that matches a rule's Airtable value becomes that rule's value. Values already in the new field are kept, the old fields aren't changed, and old values with no rule are listed in the report.
 
 Waiting on Motto to confirm the final subcategory list before this one goes live.

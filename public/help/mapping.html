@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mapping · Motto Mouse help</title>
+  <title>Field mapping · Motto Mouse help</title>
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
   <link rel="icon" href="/assets/favicon.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,9 +24,7 @@
       <a class="nav-link" href="/#/lookup">Lookup</a>
       <a class="nav-link" href="/#/stock">Stock</a>
       <a class="nav-link" href="/#/roadmap">Roadmap</a>
-      <a class="nav-link" href="/#/mapping">Mapping</a>
-      <a class="nav-link" href="/#/backfill">Backfill</a>
-      <a class="nav-link" href="/#/settings">Settings</a>
+      <a class="nav-link" href="/#/lookup">Open Mouse</a>
       <a class="nav-link" href="/help/" aria-current="page">Help</a>
     </nav>
   </header>
@@ -36,19 +34,22 @@
       <p class="h5 help-nav__heading">Help center</p>
       <ol>
           <li><a href="index.html">Getting started</a></li>
+          <li class="help-nav__group">Everyday</li>
           <li><a href="lookup.html">Lookup</a></li>
           <li><a href="stock.html">Stock</a></li>
           <li><a href="roadmap.html">Roadmap</a></li>
-          <li><a href="claude.html">Claude</a></li>
-          <li><a href="mapping.html" aria-current="page">Mapping</a><ul class="help-nav__toc"><li><a href="#the-four-modes">The four modes</a></li><li><a href="#rules">Rules</a></li><li><a href="#templates">Templates</a></li><li><a href="#badges">Badges</a></li><li><a href="#colour-filter">Colour filter</a></li><li><a href="#tag-prefix">Tag prefix</a></li><li><a href="#json-metafields">JSON metafields</a></li><li><a href="#built-in-mappings">Built-in mappings</a></li><li><a href="#save">Save</a></li><li><a href="#shopify-connection">Shopify connection</a></li></ul></li>
-          <li><a href="backfill.html">Backfill</a></li>
+          <li class="help-nav__group">Shopify</li>
+          <li><a href="mapping.html" aria-current="page">Field mapping</a><ul class="help-nav__toc"><li><a href="#the-four-modes">The four modes</a></li><li><a href="#rules">Rules</a></li><li><a href="#templates">Templates</a></li><li><a href="#badges">Badges</a></li><li><a href="#colour-filter">Colour filter</a></li><li><a href="#tag-prefix">Tag prefix</a></li><li><a href="#json-metafields">JSON metafields</a></li><li><a href="#built-in-mappings">Built-in mappings</a></li><li><a href="#save">Save</a></li><li><a href="#shopify-connection">Shopify connection</a></li></ul></li>
+          <li><a href="backfill.html">Bulk jobs</a></li>
+          <li class="help-nav__group">Settings</li>
           <li><a href="settings.html">Settings</a></li>
+          <li><a href="claude.html">Claude</a></li>
           <li><a href="accounts.html">Accounts and activity</a></li>
       </ol>
     </aside>
 
     <article class="help-article">
-      <h1 class="h2">Mapping</h1>
+      <h1 class="h2">Field mapping</h1>
       <p class="help-lede">This is the brain. Each mapping says &quot;take this Airtable field, put it in that Shopify field, like this.&quot;</p>
       <figure class="help-shot"><img src="images/mapping-modes.jpg" alt="Mapping modes" width="800" height="500" loading="lazy"></figure>
       <h2 id="the-four-modes" class="help-h2">The four modes</h2>
@@ -68,11 +69,11 @@
       <p>Animal Print, Black, Blue, Brown, Green, Neutral, Orange, Pink, Print, Purple, Red, White, Yellow, Denim, Gold, Silver, Grey, Stripe, Navy.</p>
       <p>How a Rex colour name becomes filter colours:</p>
       <ul><li><strong>On the colour sheet:</strong> the 618 Rex colour names on Motto's &quot;Colour Filters - REX colours applied&quot; sheet get exactly the sheet's colours. <strong>CHOC/PINK</strong> is Brown and Pink. <strong>BLACK ANIMAL</strong> is Black and Animal Print.</li><li><strong>Not on the sheet:</strong> Mouse reads the name word by word. Every word that names a colour or a pattern counts, and short forms like BLK, BRWN, NVY and WHT are known. <strong>PLUM STRIPE</strong> is Purple and Stripe. <strong>DUSTY ORCHID</strong> is Pink and Purple. Run-together names like <strong>NAVYSPECKLE</strong> are split too.</li><li><strong>Nothing recognised:</strong> the field is left as it is and the preview says why. Add a Rules row on COLOURWAY that writes the colour to Colour [filter], eg <strong>ZIGGY</strong> → <strong>purple</strong>. Rules add to what the sheet gives; they don't replace it.</li></ul>
-      <p>Check any name on the Mapping page: type it into the <strong>Colour filter</strong> box and Mouse shows what it gets and where that came from.</p>
+      <p>Check any name on the <strong>Colour filter</strong> page (<strong>Shopify → Colour filter</strong>): type it into the box and Mouse shows what it gets and where that came from.</p>
       <p>Mouse writes the full list each time, so a product's filter colours are always those for its colourway. It only ever writes the colours above. To change what a name on the sheet gets, send an updated sheet and it's loaded into Mouse.</p>
       <h3 id="keeping-shopify-s-color-list-clean" class="help-h3">Keeping Shopify's Color list clean</h3>
       <p>The filter colours are entries of Shopify's <strong>Color</strong> metaobject, which Colour [filter] picks from. Shopify also adds an entry whenever someone types a new colour into a product's <strong>Category → Color</strong> field, and the Colour [filter] picker lets staff add entries too, so the list can't be locked. What Mouse does instead:</p>
-      <ul><li>The Mapping page lists any entries beyond the filter colours. Right now: Beige, Ivory, Khaki, Metallic, Natural, Pattern and Tan.</li><li>Mouse never writes those, and a re-sync of Colour [filter] on the Backfill page replaces them with the right colours on every product with a box.</li><li>After that, delete them in Shopify (<strong>Content → Metaobjects → Color</strong>) so they can't be picked again, and check the filter in the theme shows the 19 colours.</li></ul>
+      <ul><li>The Colour filter page lists any entries beyond the filter colours. Right now: Beige, Ivory, Khaki, Metallic, Natural, Pattern and Tan.</li><li>Mouse never writes those, and a re-sync of Colour [filter] in <a href="backfill.html">Bulk jobs</a> replaces them with the right colours on every product with a box.</li><li>After that, delete them in Shopify (<strong>Content → Metaobjects → Color</strong>) so they can't be picked again, and check the filter in the theme shows the 19 colours.</li></ul>
       <h2 id="tag-prefix" class="help-h2">Tag prefix</h2>
       <p>Set a prefix and Mouse stamps it on the front of every tag that mapping writes. Eg REX Description with prefix <code>ReviewGroup:</code> gives you <code>ReviewGroup:Euro Cleo Cargo Pant</code>.</p>
       <p>Handy because it keeps Mouse's tags easy to spot, filter and clean up.</p>
@@ -89,8 +90,8 @@
       <p>If Mouse's Shopify connection is missing a permission it needs, a notice at the top of Mapping names it. A store admin clicks <strong>Reconnect Shopify</strong> and approves. Until then, groups, badges and colours can't be written.</p>
 
       <nav class="help-pager" aria-label="Previous and next page">
-        <a class="help-pager__prev" href="claude.html"><span class="h5">Previous</span>Claude</a>
-        <a class="help-pager__next" href="backfill.html"><span class="h5">Next</span>Backfill</a>
+        <a class="help-pager__prev" href="roadmap.html"><span class="h5">Previous</span>Roadmap</a>
+        <a class="help-pager__next" href="backfill.html"><span class="h5">Next</span>Bulk jobs</a>
       </nav>
     </article>
   </main>

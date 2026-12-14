@@ -359,7 +359,7 @@ async function migrateStep(job, deadline) {
   if (!target) throw new Error(`Create the metafield definition ${to} in Shopify first`);
   if (target.type !== "list.single_line_text_field") throw new Error(`${to} is a ${target.type} metafield; it has to be list.single_line_text_field`);
   const table = migrationTable((await loadMappings()).mappings, `product:metafield:${to}`);
-  if (Object.keys(table).length === 0) throw new Error(`Add rules that write to ${to} on the Mapping page first`);
+  if (Object.keys(table).length === 0) throw new Error(`Add rules that write to ${to} in Field mapping first`);
 
   const t = splitMetafield(to);
   const olds = from

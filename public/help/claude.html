@@ -24,9 +24,7 @@
       <a class="nav-link" href="/#/lookup">Lookup</a>
       <a class="nav-link" href="/#/stock">Stock</a>
       <a class="nav-link" href="/#/roadmap">Roadmap</a>
-      <a class="nav-link" href="/#/mapping">Mapping</a>
-      <a class="nav-link" href="/#/backfill">Backfill</a>
-      <a class="nav-link" href="/#/settings">Settings</a>
+      <a class="nav-link" href="/#/lookup">Open Mouse</a>
       <a class="nav-link" href="/help/" aria-current="page">Help</a>
     </nav>
   </header>
@@ -36,13 +34,16 @@
       <p class="h5 help-nav__heading">Help center</p>
       <ol>
           <li><a href="index.html">Getting started</a></li>
+          <li class="help-nav__group">Everyday</li>
           <li><a href="lookup.html">Lookup</a></li>
           <li><a href="stock.html">Stock</a></li>
           <li><a href="roadmap.html">Roadmap</a></li>
-          <li><a href="claude.html" aria-current="page">Claude</a><ul class="help-nav__toc"><li><a href="#connect-it">Connect it</a></li><li><a href="#what-to-ask">What to ask</a></li><li><a href="#the-tools">The tools</a></li><li><a href="#limits">Limits</a></li><li><a href="#turning-it-off-or-changing-the-token">Turning it off or changing the token</a></li></ul></li>
-          <li><a href="mapping.html">Mapping</a></li>
-          <li><a href="backfill.html">Backfill</a></li>
+          <li class="help-nav__group">Shopify</li>
+          <li><a href="mapping.html">Field mapping</a></li>
+          <li><a href="backfill.html">Bulk jobs</a></li>
+          <li class="help-nav__group">Settings</li>
           <li><a href="settings.html">Settings</a></li>
+          <li><a href="claude.html" aria-current="page">Claude</a><ul class="help-nav__toc"><li><a href="#connect-it">Connect it</a></li><li><a href="#what-to-ask">What to ask</a></li><li><a href="#the-tools">The tools</a></li><li><a href="#limits">Limits</a></li><li><a href="#turning-it-off-or-changing-the-token">Turning it off or changing the token</a></li></ul></li>
           <li><a href="accounts.html">Accounts and activity</a></li>
       </ol>
     </aside>
@@ -71,8 +72,8 @@
       <p>Remove the <code>MCP_TOKEN</code> setting from the site and redeploy, and the server answers every call with &quot;off&quot;. To change the token, set a new one (<code>openssl rand -hex 32</code> makes a good one), redeploy, and update the connector in Claude. The old token stops working at once.</p>
 
       <nav class="help-pager" aria-label="Previous and next page">
-        <a class="help-pager__prev" href="roadmap.html"><span class="h5">Previous</span>Roadmap</a>
-        <a class="help-pager__next" href="mapping.html"><span class="h5">Next</span>Mapping</a>
+        <a class="help-pager__prev" href="settings.html"><span class="h5">Previous</span>Settings</a>
+        <a class="help-pager__next" href="accounts.html"><span class="h5">Next</span>Accounts and activity</a>
       </nav>
     </article>
   </main>

@@ -23,6 +23,7 @@
 .help-nav a:hover { border-left-color: var(--color-border); }
 .help-nav a[aria-current="page"] { border-left-color: var(--color-accent); font-weight: 700; }
 .help-nav__toc { margin: 0 0 var(--gap-sm) !important; }
+.help-nav__group { margin-top: var(--gap-lg) !important; padding-bottom: 0.2rem; font-size: var(--font-size--2xs); text-transform: uppercase; letter-spacing: var(--letter-spacing-md); color: var(--color-muted); }
 .help-nav__toc a { padding: 0.25rem 0 0.25rem calc(var(--gap-sm) + 0.75rem); color: var(--color-muted); font-size: var(--font-size--xs); }
 .help-nav__toc a:hover { color: var(--color-black); }
 
@@ -86,7 +87,7 @@
   .help-nav ol { display: flex; flex-wrap: wrap; gap: 0 var(--gap-lg); }
   .help-nav a { padding-left: 0; border-left: 0; border-bottom: 2px solid transparent; }
   .help-nav a[aria-current="page"] { border-bottom-color: var(--color-accent); }
-  .help-nav__toc { display: none; }
+  .help-nav__toc, .help-nav__group { display: none; }
   .help-table td:first-child { white-space: normal; }
 }
 
