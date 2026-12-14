@@ -16,13 +16,15 @@ const PAGES = [
   { src: "README.md", out: "index.html", nav: "Getting started" },
   { src: "lookup.md", out: "lookup.html" },
   { src: "stock.md", out: "stock.html" },
+  { src: "roadmap.md", out: "roadmap.html" },
   { src: "claude.md", out: "claude.html" },
   { src: "mapping.md", out: "mapping.html" },
   { src: "backfill.md", out: "backfill.html" },
   { src: "settings.md", out: "settings.html" },
+  { src: "accounts.md", out: "accounts.html" },
 ];
 // The app's own pages, linked from the header as in Mouse.
-const APP_PAGES = ["Lookup", "Stock", "Mapping", "Backfill", "Settings"];
+const APP_PAGES = ["Lookup", "Stock", "Roadmap", "Mapping", "Backfill", "Settings"];
 const OUT_FOR = Object.fromEntries(PAGES.map((p) => [p.src, p.out]));
 
 const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

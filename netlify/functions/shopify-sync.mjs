@@ -1,3 +1,4 @@
+import { logActivity } from "../lib/activity.mjs";
 import { getStore } from "@netlify/blobs";
 import { getSession, json } from "../lib/auth.mjs";
 import { DRY_RUN_ONLY, boxTable, loadRecord, preview } from "../lib/box-sync.mjs";
@@ -11,7 +12,7 @@ import { applyChanges } from "../lib/shopify-products.mjs";
 // dry run: that goes through every step and returns the exact requests, but doesn't send them.
 
 export default async (req) => {
-  const session = getSession(req);
+  const session = await getSession(req);
   if (!session) return json({ error: "Not signed in" }, 401);
 
   try {
@@ -38,7 +39,13 @@ export default async (req) => {
         await saveLink(recordId, productId, session.u);
       }
       console.log(`[shopify-sync] ${session.u} linked ${recordId} -> ${productId}`);
-      return json(await preview(recordId));
+      const linked = await preview(recordId);
+      await logActivity(session, {
+        area: "shopify", action: productId ? "link" : "unlink", subject: linked.box ?? recordId,
+        summary: productId ? `Matched box ${linked.box ?? recordId} to ${linked.match?.product?.title ?? productId}` : `Cleared the product match for box ${linked.box ?? recordId}`,
+        details: { recordId, productId },
+      });
+      return json(linked);
     }
 
     if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -76,6 +83,11 @@ export default async (req) => {
       changes,
     });
     console.log(`[shopify-sync] ${session.u} updated ${productId} from ${recordId}: ${saved} saved, ${failed.length} failed`);
+    await logActivity(session, {
+      area: "shopify", action: "sync", subject: state.box ?? recordId,
+      summary: `Updated ${state.match.product.title} in Shopify from box ${state.box ?? recordId}: ${saved} field${saved === 1 ? "" : "s"} saved${failed.length ? `, ${failed.length} failed` : ""}`,
+      details: { recordId, productId, targets: changes.map((c) => c.target), failed: failed.map((c) => c.target) },
+    });
 
     // Per Shopify field: the error if any of its changes failed.
     const errors = Object.fromEntries(failed.map((c) => [c.target, c.error]));

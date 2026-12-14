@@ -1,3 +1,4 @@
+import { logActivity } from "../lib/activity.mjs";
 import { getSession, json } from "../lib/auth.mjs";
 import { BOX_TABLE_ID, getSchema, listRecords } from "../lib/airtable.mjs";
 import { loadRecordDetail } from "../lib/record.mjs";
@@ -16,7 +17,8 @@ const F = {
 };
 
 export default async (req) => {
-  if (!getSession(req)) return json({ error: "Not signed in" }, 401);
+  const session = await getSession(req);
+  if (!session) return json({ error: "Not signed in" }, 401);
 
   const url = new URL(req.url);
   try {
@@ -52,6 +54,7 @@ export default async (req) => {
     });
 
     console.log(`[lookup] q="${q}" matches=${records.length}`);
+    await logActivity(session, { area: "lookup", action: "lookup", subject: q, summary: `Looked up ${q} (${records.length} found)` });
 
     const results = records.map((r) => summarise(r, byName));
     const detail = results.length === 1 ? await loadRecordDetail(schema, table, results[0].id) : null;

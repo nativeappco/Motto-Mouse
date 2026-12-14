@@ -1,3 +1,7 @@
+import { createAdmin } from "./admin.js";
+import { createAuth } from "./auth.js";
+import { createRoadmap } from "./roadmap.js";
+
 const $ = (sel) => document.querySelector(sel);
 
 const views = {
@@ -7,9 +11,14 @@ const views = {
   settings: $("#settings-view"),
   mapping: $("#mapping-view"),
   backfill: $("#backfill-view"),
+  roadmap: $("#roadmap-view"),
+  users: $("#users-view"),
+  activity: $("#activity-view"),
 };
+const ADMIN_VIEWS = ["users", "activity"];
 const state = {
   signedIn: false,
+  me: null, // { user: { email, name, role }, can: { editRoadmap, manageUsers, seeActivity } } from /api/session
   detail: null,
   filter: "",
   hideEmpty: false,
@@ -30,14 +39,15 @@ const state = {
 // ---------- Routing ----------
 function currentRoute() {
   const r = location.hash.replace(/^#\/?/, "").split("?")[0];
-  return ["settings", "mapping", "backfill", "stock"].includes(r) ? r : "lookup";
+  if (ADMIN_VIEWS.includes(r)) return state.me?.user.role === "admin" ? r : "lookup";
+  return ["settings", "mapping", "backfill", "stock", "roadmap"].includes(r) ? r : "lookup";
 }
 
 function show(view) {
   for (const [name, el] of Object.entries(views)) el.hidden = name !== view;
   $("#header-actions").hidden = view === "login";
   // Help opens on the article for the page you're on.
-  $("#help-link").href = view === "login" ? "/help/" : `/help/${view}.html`;
+  $("#help-link").href = view === "login" ? "/help/" : ADMIN_VIEWS.includes(view) ? "/help/accounts.html" : `/help/${view}.html`;
   for (const link of document.querySelectorAll("[data-nav]")) {
     if (link.dataset.nav === view) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -45,6 +55,8 @@ function show(view) {
 }
 
 function route() {
+  // A link from an Identity email pasted into an open tab: start again so it's handled.
+  if (/(?:^|[#&])(confirmation|recovery|invite|email_change)_token=/.test(location.hash)) return location.reload();
   if (!state.signedIn) return show("login");
   const view = currentRoute();
   show(view);
@@ -54,6 +66,9 @@ function route() {
   } else if (view === "mapping") loadMapping();
   else if (view === "backfill") loadBackfill();
   else if (view === "stock") openStock();
+  else if (view === "roadmap") roadmap.open();
+  else if (view === "users") admin.openUsers();
+  else if (view === "activity") admin.openActivity();
   else $("#lookup-input").focus();
 }
 
@@ -64,32 +79,35 @@ window.addEventListener("beforeunload", (e) => {
   if (isDirty() || isMappingDirty() || isPromptDirty()) e.preventDefault();
 });
 
-async function api(path, options = {}) {
+async function api(path, options = {}, retried = false) {
   const res = await fetch(path, { credentials: "same-origin", ...options });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && path !== "/api/login") {
-    state.signedIn = false;
-    show("login");
-    throw new Error("Your session has expired. Please sign in again.");
+  if (res.status === 401) {
+    // The access token may just have run out: renew it once and try again.
+    if (!retried && (await auth.refresh())) return api(path, options, true);
+    signedOut();
+    auth.showAuth("signin", { error: "Your session has ended. Sign in again." });
+    throw new Error("Your session has ended. Please sign in again.");
   }
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
   return data;
 }
 
+const roadmap = createRoadmap({ api, el });
+const admin = createAdmin({ api, el, me: () => state.me });
+const auth = createAuth({ onSignedIn: signedIn, onShow: () => show("login") });
+
 // ---------- Auth ----------
-async function init() {
-  try {
-    const s = await api("/api/session");
-    signedIn(s.username);
-  } catch {
-    show("login");
-    $("#login-form input[name=username]").focus();
-  }
+function init() {
+  auth.start();
 }
 
-function signedIn(username) {
+function signedIn(session) {
   state.signedIn = true;
-  $("#header-user").textContent = username;
+  state.me = session;
+  $("#header-user").textContent = session.user.name;
+  $("#header-user").title = session.user.email;
+  for (const link of document.querySelectorAll("[data-admin]")) link.hidden = session.user.role !== "admin";
   route();
   const q = new URLSearchParams(location.hash.split("?")[1] || "").get("q");
   if (q && currentRoute() === "lookup") {
@@ -98,43 +116,27 @@ function signedIn(username) {
   }
 }
 
-$("#login-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const form = e.currentTarget;
-  const err = $("#login-error");
-  const button = form.querySelector("button");
-  err.hidden = true;
-  button.disabled = true;
-  try {
-    const body = Object.fromEntries(new FormData(form));
-    const res = await api("/api/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    form.reset();
-    signedIn(res.username);
-  } catch (error) {
-    err.textContent = error.message;
-    err.hidden = false;
-  } finally {
-    button.disabled = false;
-  }
-});
-
-$("#logout-button").addEventListener("click", async () => {
-  await fetch("/api/logout", { method: "POST" });
+// Forgets everything loaded for the last person and shows the sign-in screen.
+function signedOut() {
   state.signedIn = false;
+  state.me = null;
   state.settings = null;
   state.prompts = null;
   state.mapping = null;
   state.mappingRows = [];
+  roadmap.reset();
+  admin.reset();
   $("#results").replaceChildren();
   $("#detail").replaceChildren();
   $("#lookup-empty").hidden = false;
   setStatus("");
-  history.replaceState(null, "", location.pathname);
   show("login");
+}
+
+$("#logout-button").addEventListener("click", async () => {
+  signedOut();
+  history.replaceState(null, "", location.pathname);
+  await auth.signOut();
 });
 
 // ---------- Lookup ----------

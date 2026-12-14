@@ -1,65 +1,72 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+// Who's signed in, for every function.
+// People sign up and sign in with Netlify Identity in the browser (public/vendor/netlify-identity.js), which keeps
+// the access token in the `nf_jwt` cookie and refreshes it. Here the token is checked by asking the site's own
+// Identity endpoint for the user: that validates the signature and expiry and returns the current record, so a role
+// change or a removal on the Users page applies within the 60-second cache below, not at the next token refresh.
 
-const COOKIE = "mm_session";
-const MAX_AGE_SECONDS = 60 * 60 * 12;
+import { canEditRoadmap, canManageUsers, canSeeActivity, displayName, isAllowedEmail, normEmail, roleFor } from "./access.mjs";
 
-function secret() {
-  const s = process.env.SESSION_SECRET;
-  if (!s || s.length < 32) throw new Error("SESSION_SECRET is missing or too short");
-  return s;
+export { canEditRoadmap, canManageUsers, canSeeActivity };
+
+const CACHE_MS = 60_000;
+const cache = new Map(); // token -> { user: Session | null, until }
+
+function readToken(req) {
+  const auth = req.headers.get("authorization");
+  if (auth?.toLowerCase().startsWith("bearer ")) return auth.slice(7).trim();
+  const m = (req.headers.get("cookie") ?? "").match(/(?:^|;\s*)nf_jwt=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : null;
 }
 
-// Hash both sides first so the comparison is constant-time regardless of length.
-function safeEqual(a, b) {
-  const ha = createHash("sha256").update(String(a)).digest();
-  const hb = createHash("sha256").update(String(b)).digest();
-  return timingSafeEqual(ha, hb);
+// A browser always sends Origin on a POST, PUT, PATCH or DELETE, so a request from another site shows itself here.
+// Server-to-server calls (a job starting its background run) have no Origin and pass.
+function crossSite(req) {
+  if (req.method === "GET" || req.method === "HEAD") return false;
+  const origin = req.headers.get("origin");
+  return !!origin && origin !== new URL(req.url).origin;
 }
 
-export function checkCredentials(username, password) {
-  const u = process.env.APP_USERNAME;
-  const p = process.env.APP_PASSWORD;
-  if (!u || !p) throw new Error("APP_USERNAME / APP_PASSWORD are not configured");
-  // Evaluate both so timing doesn't reveal which one was wrong.
-  const userOk = safeEqual(username ?? "", u);
-  const passOk = safeEqual(password ?? "", p);
-  return userOk && passOk;
-}
+const isLocalDev = () => process.env.NETLIFY_DEV === "true" || process.env.CONTEXT === "dev";
 
-function sign(payload) {
-  return createHmac("sha256", secret()).update(payload).digest("base64url");
-}
+/**
+ * The signed-in person, or null: { id, u, email, name, role }. `u` is the email, as the rest of Mouse records
+ * who did something.
+ */
+export async function getSession(req) {
+  if (crossSite(req)) return null;
+  const token = readToken(req);
 
-export function createSessionCookie(req, username) {
-  const payload = Buffer.from(
-    JSON.stringify({ u: username, exp: Math.floor(Date.now() / 1000) + MAX_AGE_SECONDS })
-  ).toString("base64url");
-  const token = `${payload}.${sign(payload)}`;
-  return cookie(req, token, MAX_AGE_SECONDS);
-}
-
-export function clearSessionCookie(req) {
-  return cookie(req, "", 0);
-}
-
-function cookie(req, value, maxAge) {
-  const secure = new URL(req.url).protocol === "https:" ? "; Secure" : "";
-  return `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
-}
-
-export function getSession(req) {
-  const header = req.headers.get("cookie") || "";
-  const match = header.split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`));
-  if (!match) return null;
-  const [payload, sig] = match.slice(COOKIE.length + 1).split(".");
-  if (!payload || !sig || !safeEqual(sig, sign(payload))) return null;
-  try {
-    const data = JSON.parse(Buffer.from(payload, "base64url").toString());
-    if (!data.exp || data.exp < Math.floor(Date.now() / 1000)) return null;
-    return data;
-  } catch {
-    return null;
+  // Identity doesn't run under `netlify dev`, so local development is signed in as a dev user
+  // (admin, or team with DEV_ROLE=team).
+  if (!token && isLocalDev()) {
+    const role = process.env.DEV_ROLE === "team" ? "team" : "admin";
+    return { id: "dev", u: "dev@nativeappco.com", email: "dev@nativeappco.com", name: "Dev", role };
   }
+  if (!token) return null;
+
+  const hit = cache.get(token);
+  if (hit && hit.until > Date.now()) return hit.user;
+
+  // Locally the site's Identity lives on the deployed URL.
+  const reqOrigin = new URL(req.url).origin;
+  const origin = /\/\/(localhost|127\.0\.0\.1)(:|$)/.test(reqOrigin) && process.env.URL ? process.env.URL : reqOrigin;
+  let record = null;
+  try {
+    const res = await fetch(`${origin}/.netlify/identity/user`, { headers: { authorization: `Bearer ${token}` } });
+    if (res.ok) record = await res.json();
+  } catch {
+    record = null;
+  }
+  // An unreachable Identity endpoint or an expired token: not signed in, and not cached, so the next try asks again.
+  if (!record?.id || !record.email) return null;
+
+  const email = normEmail(record.email);
+  const user = isAllowedEmail(email)
+    ? { id: record.id, u: email, email, name: displayName(email, record.user_metadata), role: roleFor(email, record.app_metadata?.roles) }
+    : null;
+  if (cache.size > 500) cache.clear();
+  cache.set(token, { user, until: Date.now() + CACHE_MS });
+  return user;
 }
 
 // The headers in netlify.toml only reach static files, so responses from functions say "noindex" themselves.
