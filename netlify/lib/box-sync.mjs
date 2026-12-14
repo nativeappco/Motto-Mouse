@@ -1,5 +1,6 @@
 import { BOX_TABLE_ID, getSchema } from "./airtable.mjs";
 import { addFirstOfFields, addRuleFields, ruleFieldIds, underlyingIds, withBuiltins } from "./builtin-mappings.mjs";
+import { loadColourAdditions } from "./colour-additions.mjs";
 import { MASTER_KEY, findGroup, groupKey } from "./groups.mjs";
 import { definitionsFor, jsonValue, loadMappings, resolveTarget } from "./mapping.mjs";
 import { MAX_PDF_BYTES, extractSources, firstPdf, promptHash, sourceText } from "./pdf-extract.mjs";
@@ -97,7 +98,7 @@ async function loadExtract(record, source) {
 // the sync page uses them.
 export async function preview(recordId, { choose = false, withChanges = false, only = null } = {}) {
   // The definitions are fetched alongside the rest so they're cached by the time the mappings are known.
-  const [saved, airtable] = await Promise.all([loadMappings(), boxTable(), getMetafieldDefinitions()]);
+  const [saved, airtable, , colourAdditions] = await Promise.all([loadMappings(), boxTable(), getMetafieldDefinitions(), loadColourAdditions()]);
   // The built-in mappings apply to every box, on top of whatever is saved in Mapping.
   const all = withBuiltins(saved.mappings, airtable.table);
   const mappings = only ? all.filter(only) : all;
@@ -116,7 +117,7 @@ export async function preview(recordId, { choose = false, withChanges = false, o
   const product = await loadProduct(match.product.id, keys);
   if (!product) return out;
   if (groupMapping) record.group = await productGroup(record, product, mappings, groupMapping);
-  const { changes, ...rest } = buildPreview(record, product, mappings, definitions);
+  const { changes, ...rest } = buildPreview(record, product, mappings, definitions, { colourAdditions });
   out.preview = withChanges ? { changes, ...rest } : rest;
   return out;
 }

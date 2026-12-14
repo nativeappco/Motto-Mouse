@@ -962,32 +962,34 @@ function renderBuiltIn(builtIn) {
   );
 }
 
-// The colour filter (colours.mjs): the filter colours, the Color entries Shopify has beyond them, and a box to
-// see what a Rex colour name gets.
+// The colour filter (colours.mjs): the filter colours, the Color entries Shopify has beyond them, a box to see
+// what a Rex colour name gets (and add one Mouse can't read to the sheet), and the whole sheet.
 function renderColours(colours) {
   const box = $("#mapping-colours");
   if (!colours) return box.replaceChildren();
   const missing = colours.filters.filter((f) => f.inShopify === false);
   const input = el("input", { type: "search", placeholder: "e.g. CHOC/PINK", "aria-label": "Rex colour name", autocomplete: "off" });
-  const result = el("p", { class: "status colour-check__result" }, "");
+  const result = el("div", { class: "colour-check__result" });
   const form = el("form", { class: "colour-check" }, [input, el("button", { class: "button button--ghost", type: "submit" }, "Check"), result]);
-  form.addEventListener("submit", async (e) => {
+  const sheet = colourSheetPanel(colours);
+
+  const check = async (q) => {
+    result.replaceChildren(el("p", { class: "status" }, "Checking…"));
+    try {
+      showColourResult(result, await api(`/api/colours?q=${encodeURIComponent(q)}`), colours, { recheck: check, sheet });
+    } catch (error) {
+      result.replaceChildren(el("p", { class: "status" }, error.message));
+    }
+  };
+  form.addEventListener("submit", (e) => {
     e.preventDefault();
     const q = input.value.trim();
-    if (!q) return;
-    result.textContent = "Checking…";
-    try {
-      const r = await api(`/api/colours?q=${encodeURIComponent(q)}`);
-      result.textContent = r.colours.length
-        ? `${r.name} → ${r.colours.map((c) => c.label).join(", ")} (${r.how === "table" ? "from Motto's colour sheet" : "read from the words in the name"})`
-        : `No filter colour for ${r.name}. Add a rule on COLOURWAY that writes it to Colour [filter], or ask for it to be added to the colour sheet.`;
-    } catch (error) {
-      result.textContent = error.message;
-    }
+    if (q) check(q);
   });
+
   box.replaceChildren(...[
     el("h2", { class: "h5 settings-heading" }, "Colour filter"),
-    el("p", { class: "subdued" }, `Colour [filter] is filled from the product's REX Col Name (or COLOURWAY): the ${colours.names} Rex colour names on Motto's colour sheet get the sheet's filter colours, and any other name is read word by word (PLUM STRIPE is Purple and Stripe). Mouse writes only these ${colours.filters.length} colours, and writes the full list each time, so a product's filter colours are always those for its colourway. A name Mouse can't read is left as it is, and the sync preview says so.`),
+    el("p", { class: "subdued" }, `Colour [filter] is filled from the product's REX Col Name (or COLOURWAY): the ${colours.names} Rex colour names on Motto's colour sheet get the sheet's filter colours, and any other name is read word by word (PLUM STRIPE is Purple and Stripe). Mouse writes only these ${colours.filters.length} colours, and writes the full list each time, so a product's filter colours are always those for its colourway. A name Mouse can't read is left as it is, and the sync preview says so: check it below and add it to the sheet.`),
     el("p", {}, [el("strong", {}, "Filter colours: "), colours.filters.map((f) => f.label).join(", ")]),
     missing.length ? el("p", { class: "notice" }, `Not in Shopify's Color list yet, so they can't be written: ${missing.map((f) => f.label).join(", ")}. Add them as entries of the Color metaobject in Shopify (Content → Metaobjects → Color).`) : null,
     colours.extras.length
@@ -997,7 +999,111 @@ function renderColours(colours) {
         ])
       : null,
     form,
+    sheet.node,
   ].filter(Boolean));
+}
+
+const colourLabels = (colours) => colours.map((c) => c.label).join(", ");
+
+// What the check found for one name. A name on the client's sheet is final; any other can be added to the sheet
+// (or, if added already, changed or taken off).
+function showColourResult(result, r, colours, { recheck, sheet }) {
+  const how = { table: "from Motto's colour sheet", added: `added to the sheet${r.added?.addedBy ? ` by ${r.added.addedBy}` : ""}`, words: "read from the words in the name" }[r.how];
+  const line = r.colours.length
+    ? el("p", { class: "status" }, `${r.name} → ${colourLabels(r.colours)} (${how})`)
+    : el("p", { class: "status" }, `No filter colour for ${r.name}. Pick its colours and add it to the colour sheet:`);
+  if (r.how === "table") return result.replaceChildren(line);
+
+  const picked = new Set(r.colours.map((c) => c.handle));
+  const status = el("p", { class: "status" }, "");
+  const toggles = colours.filters.map((f) => {
+    const box = el("input", { type: "checkbox", value: f.handle });
+    box.checked = picked.has(f.handle);
+    box.addEventListener("change", () => (box.checked ? picked.add(f.handle) : picked.delete(f.handle)));
+    return el("label", { class: "colour-pick__option" }, [box, f.label]);
+  });
+  const add = el("button", { class: "button", type: "button" }, r.how === "added" ? "Save" : "Add to colour sheet");
+  add.addEventListener("click", async () => {
+    if (!picked.size) return (status.textContent = "Pick at least one filter colour.");
+    add.disabled = true;
+    status.textContent = "Saving…";
+    try {
+      await api("/api/colours", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: r.name, colours: [...picked] }) });
+      sheet.refresh();
+      await recheck(r.name);
+    } catch (error) {
+      status.textContent = error.message;
+      add.disabled = false;
+    }
+  });
+  const actions = [add];
+  if (r.how === "added") {
+    const remove = el("button", { class: "button button--ghost", type: "button" }, "Take off the sheet");
+    remove.addEventListener("click", async () => {
+      remove.disabled = true;
+      try {
+        await api(`/api/colours?name=${encodeURIComponent(r.name)}`, { method: "DELETE" });
+        sheet.refresh();
+        await recheck(r.name);
+      } catch (error) {
+        status.textContent = error.message;
+        remove.disabled = false;
+      }
+    });
+    actions.push(remove);
+  }
+  // A name read from its words is right as it is; picking colours for it is there for when it isn't.
+  const picker = el("div", { class: "colour-pick" }, [
+    r.how === "words" ? el("p", { class: "subdued" }, "Wrong? Pick its colours and add it to the sheet:") : null,
+    el("div", { class: "colour-pick__options" }, toggles),
+    el("div", { class: "colour-pick__actions" }, actions),
+    status,
+  ]);
+  result.replaceChildren(line, picker);
+}
+
+// The whole colour sheet, loaded the first time it's opened: the client's names and those added in Mouse.
+function colourSheetPanel(colours) {
+  let rows = null;
+  const filter = el("input", { type: "search", placeholder: "Search names or colours", "aria-label": "Search the colour sheet", autocomplete: "off" });
+  const count = el("p", { class: "subdued" }, "");
+  const body = el("tbody");
+  const table = el("table", { class: "colour-sheet__table" }, [
+    el("thead", {}, el("tr", {}, [el("th", {}, "Rex colour name"), el("th", {}, "Filter colours"), el("th", {}, "From")])),
+    body,
+  ]);
+  const node = el("details", { class: "colour-sheet" }, [
+    el("summary", {}, "View colour sheet"),
+    el("div", { class: "colour-sheet__body" }, [filter, count, el("div", { class: "colour-sheet__scroll" }, table)]),
+  ]);
+
+  const draw = () => {
+    const q = filter.value.trim().toLowerCase();
+    const shown = q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.colours.some((c) => c.label.toLowerCase().includes(q))) : rows;
+    const added = rows.filter((r) => r.how === "added").length;
+    count.textContent = `${shown.length === rows.length ? rows.length : `${shown.length} of ${rows.length}`} names · ${rows.length - added} from Motto's sheet, ${added} added in Mouse`;
+    body.replaceChildren(...shown.map((r) =>
+      el("tr", { class: r.how === "added" ? "is-added" : null }, [
+        el("td", {}, r.name),
+        el("td", {}, colourLabels(r.colours)),
+        el("td", { class: "subdued" }, r.how === "added" ? `Added${r.addedBy ? ` by ${r.addedBy}` : ""}${r.addedAt ? `, ${new Date(r.addedAt).toLocaleDateString()}` : ""}` : "Sheet"),
+      ])
+    ));
+  };
+  const load = async () => {
+    count.textContent = "Loading…";
+    try {
+      rows = (await api("/api/colours?sheet")).rows;
+      draw();
+    } catch (error) {
+      count.textContent = error.message;
+    }
+  };
+  node.addEventListener("toggle", () => node.open && !rows && load());
+  filter.addEventListener("input", () => rows && draw());
+  // After an add or a removal: reload now if it's open, or the next time it's opened.
+  const refresh = () => (node.open ? load() : (rows = null));
+  return { node, refresh };
 }
 
 function renderMappingRow(row, index, saved) {
