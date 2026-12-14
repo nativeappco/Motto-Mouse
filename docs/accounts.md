@@ -42,14 +42,14 @@ It records:
 - Syncs to Shopify (real runs only, not dry runs), linking and unlinking products, and connecting Shopify.
 - Saving mappings and settings.
 - Starting, stopping and resuming backfills.
-- Every roadmap change: added, edited, moved and deleted.
+- Every roadmap change: added, edited, moved and deleted, and comments added or deleted.
 - Changes on the Users page.
 
 Mouse keeps the activity log for good. Nothing is deleted automatically.
 
 ## Setting it up
 
-Accounts use Netlify Identity on the Mouse site. In the Netlify dashboard, under **Project configuration → Identity**:
+Accounts use Netlify Identity on the Mouse site. It has its own page in the Netlify dashboard: https://app.netlify.com/projects/motto-mouse/identity
 
 1. **Enable Identity**.
 2. **Registration**: set to **Open**. Mouse turns away other domains itself.

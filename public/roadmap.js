@@ -6,7 +6,7 @@ const FILTERS_KEY = "mouse.roadmap.filters";
 const TAB_KEY = "mouse.roadmap.tab";
 const $ = (sel) => document.querySelector(sel);
 
-export function createRoadmap({ api, el }) {
+export function createRoadmap({ api, el, me }) {
   const rm = {
     loaded: false,
     canEdit: false,
@@ -81,7 +81,7 @@ export function createRoadmap({ api, el }) {
     if (filters.owner && item.owner !== filters.owner) return false;
     if (filters.status && item.status !== filters.status) return false;
     const q = filters.q.trim().toLowerCase();
-    if (q && !`${item.title} ${item.notes.join(" ")}`.toLowerCase().includes(q)) return false;
+    if (q && !`${item.title} ${item.notes}`.toLowerCase().includes(q)) return false;
     return true;
   }
 
@@ -111,8 +111,8 @@ export function createRoadmap({ api, el }) {
     const open = rm.items.filter((i) => i.status !== "done");
     const stats = [
       ["Open", open.filter((i) => i.phase !== "parked").length],
-      ["Before Christmas", open.filter((i) => i.phase === "before_christmas").length],
-      ["Extra day", open.filter((i) => i.phase === "extra_day").length],
+      ["Triage", open.filter((i) => i.phase === "triage").length],
+      ["This Month", open.filter((i) => i.phase === "this_month").length],
       ["Waiting on Motto", open.filter((i) => i.status === "waiting").length],
     ];
     $("#rm-stats").replaceChildren(...stats.map(([label, n]) => el("div", { class: "rm-stat" }, [el("b", {}, String(n)), el("span", {}, label)])));
@@ -128,11 +128,12 @@ export function createRoadmap({ api, el }) {
     ];
   }
 
+  const count = (n, word) => (n ? el("span", {}, `${n} ${word}${n === 1 ? "" : "s"}`) : null);
+
   function card(item) {
-    const n = item.links.length;
     return el("button", { class: "rm-card", type: "button", "data-id": item.id }, [
       el("span", { class: "rm-card__title" }, item.title),
-      el("span", { class: "rm-meta" }, [...pills(item), n ? el("span", {}, `${n} link${n === 1 ? "" : "s"}`) : null]),
+      el("span", { class: "rm-meta" }, [...pills(item), count(item.links.length, "link"), count(item.comments ?? 0, "comment")]),
     ]);
   }
 
@@ -263,16 +264,17 @@ export function createRoadmap({ api, el }) {
   });
 
   function readerPanel(item) {
-    const n = item.notes;
     return [
       panelHead(el("h2", { class: "rm-panel__title", id: "rm-panel-title" }, item.title)),
       el("div", { class: "rm-panel__body" }, [
-        el("div", { class: "rm-meta" }, pills(item, { phase: true })),
-        n.length ? el("ul", { class: "rm-notes" }, n.map((t) => el("li", {}, t))) : null,
+        el("div", { class: "rm-panel__tools" }, [el("div", { class: "rm-meta" }, pills(item, { phase: true })), copyButton(item)]),
+        item.notes ? el("h3", { class: "h5 rm-panel__label" }, "Notes") : null,
+        item.notes ? el("div", { class: "rm-notes-text" }, item.notes) : null,
         item.links.length ? el("h3", { class: "h5 rm-panel__label" }, "Links") : null,
         item.links.length ? el("ul", { class: "rm-links" }, item.links.map(linkItem)) : null,
         item.source ? el("h3", { class: "h5 rm-panel__label" }, "Source") : null,
         item.source ? el("p", { class: "rm-source" }, item.source) : null,
+        discussion(item),
       ]),
     ];
   }
@@ -330,6 +332,15 @@ export function createRoadmap({ api, el }) {
     urgent.checked = item.urgent;
     urgent.addEventListener("change", () => save(item, { urgent: urgent.checked }));
 
+    // Notes: one free-text box, saved when you leave it.
+    const notes = el("textarea", { class: "rm-notes-box", rows: "4", "aria-label": "Notes", maxlength: "20000" });
+    notes.value = item.notes;
+    autoGrow(notes);
+    notes.addEventListener("change", () => {
+      const v = notes.value.trim();
+      if (v !== item.notes) save(item, { notes: v });
+    });
+
     const source = el("input", { autocomplete: "off", maxlength: "200", value: item.source });
     source.addEventListener("change", () => {
       const v = source.value.trim();
@@ -339,6 +350,7 @@ export function createRoadmap({ api, el }) {
     return [
       panelHead(title, saveState),
       el("div", { class: "rm-panel__body" }, [
+        el("div", { class: "rm-panel__tools" }, [copyButton(item)]),
         el("div", { class: "rm-grid" }, [
           field("Status", status),
           field("Phase", phase),
@@ -347,69 +359,187 @@ export function createRoadmap({ api, el }) {
           el("datalist", { id: "rm-owners" }, owners.map((o) => el("option", { value: o }))),
         ]),
         el("label", { class: "check rm-urgent" }, [urgent, "Urgent"]),
-        el("h3", { class: "h5 rm-panel__label" }, "Notes"),
-        notesEditor(item),
+        field("Notes", notes),
         el("h3", { class: "h5 rm-panel__label" }, "Links"),
         linksEditor(item),
         field("Source", source),
+        discussion(item),
         deleteControl(item),
       ]),
     ];
   }
 
-  // Notes: one text box per bullet, with up, down and remove. Empty bullets aren't saved.
-  function notesEditor(item) {
-    const draft = [...item.notes];
-    const wrap = el("div", { class: "rm-notes-edit" });
-    const commit = () => {
-      const notes = draft.map((n) => n.trim()).filter(Boolean);
-      if (JSON.stringify(notes) !== JSON.stringify(item.notes)) save(item, { notes }, {}, () => wrap.reset());
+  // ---------- Discussion ----------
+  // Comments load when an item opens. Anyone signed in can comment; the author or an admin can delete one.
+  const commentsFor = new Map(); // item id -> Promise of its comments
+  const loadComments = (id, fresh = false) => {
+    if (fresh || !commentsFor.has(id)) {
+      const p = api(`/api/roadmap/${encodeURIComponent(id)}/comments`).then((d) => d.comments);
+      p.catch(() => commentsFor.delete(id));
+      commentsFor.set(id, p);
+    }
+    return commentsFor.get(id);
+  };
+  const myEmail = () => me?.()?.user?.email ?? "";
+
+  function discussion(item) {
+    const list = el("ol", { class: "rm-comments" });
+    const status = el("p", { class: "rm-comments__status", role: "status", "aria-live": "polite" });
+    const box = el("textarea", { class: "rm-comment-box", rows: "2", "aria-label": "Add a comment", maxlength: "10000" });
+    const post = el("button", { class: "button button--small", type: "button" }, "Comment");
+    autoGrow(box);
+    let comments = [];
+
+    const say = (text, isError = false) => {
+      status.textContent = text;
+      status.classList.toggle("status--error", isError);
     };
-    const draw = (focus = -1) => {
-      wrap.replaceChildren(
-        el("ol", { class: "rm-edit-list" }, draft.map((text, i) => {
-          const box = el("textarea", { rows: "1", "aria-label": `Note ${i + 1}`, maxlength: "2000" });
-          box.value = text;
-          autoGrow(box);
-          box.addEventListener("input", () => (draft[i] = box.value));
-          box.addEventListener("change", commit);
-          box.addEventListener("keydown", (e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              draft.splice(i + 1, 0, "");
-              draw(i + 1);
-              commit();
-            }
-          });
-          return el("li", { class: "rm-edit-row" }, [
-            box,
-            el("button", { class: "rm-icon", type: "button", "aria-label": `Move note ${i + 1} up`, disabled: i === 0 }, "↑"),
-            el("button", { class: "rm-icon", type: "button", "aria-label": `Move note ${i + 1} down`, disabled: i === draft.length - 1 }, "↓"),
-            el("button", { class: "rm-icon", type: "button", "aria-label": `Remove note ${i + 1}` }, "×"),
-          ]);
-        })),
-        el("button", { class: "link-button", type: "button" }, "Add note")
-      );
-      const rows = wrap.querySelectorAll(".rm-edit-row");
-      rows.forEach((row, i) => {
-        const [up, down, remove] = row.querySelectorAll("button");
-        up.addEventListener("click", () => { [draft[i], draft[i - 1]] = [draft[i - 1], draft[i]]; draw(); commit(); });
-        down.addEventListener("click", () => { [draft[i], draft[i + 1]] = [draft[i + 1], draft[i]]; draw(); commit(); });
-        remove.addEventListener("click", () => { draft.splice(i, 1); draw(); commit(); });
-      });
-      wrap.lastChild.addEventListener("click", () => {
-        draft.push("");
-        draw(draft.length - 1);
-      });
-      if (focus >= 0) wrap.querySelectorAll("textarea")[focus]?.focus();
+    const draw = () => {
+      list.replaceChildren(...comments.map(commentRow));
+      list.hidden = !comments.length;
     };
-    // On a failed save the item rolls back; redraw from it.
-    wrap.reset = () => {
-      draft.splice(0, draft.length, ...item.notes);
-      draw();
+    const setCount = () => {
+      item.comments = comments.length;
+      render();
     };
-    draw();
-    return wrap;
+
+    function commentRow(c) {
+      const canDelete = rm.canEdit || c.user_email === myEmail();
+      const actions = el("span", { class: "rm-comment__actions" });
+      const ask = () => {
+        if (!canDelete) return actions.replaceChildren();
+        const del = el("button", { class: "link-button", type: "button" }, "Delete");
+        del.addEventListener("click", confirm);
+        actions.replaceChildren(del);
+      };
+      const confirm = () => {
+        const yes = el("button", { class: "link-button rm-comment__yes", type: "button" }, "Delete");
+        const no = el("button", { class: "link-button", type: "button" }, "Cancel");
+        no.addEventListener("click", ask);
+        yes.addEventListener("click", async () => {
+          yes.disabled = no.disabled = true;
+          try {
+            await api(`/api/roadmap/${encodeURIComponent(item.id)}/comments/${c.id}`, { method: "DELETE" });
+            comments = comments.filter((x) => x !== c);
+            commentsFor.set(item.id, Promise.resolve(comments));
+            draw();
+            setCount();
+          } catch (err) {
+            yes.disabled = no.disabled = false;
+            say(err.message, true);
+          }
+        });
+        actions.replaceChildren(el("span", {}, "Delete this comment?"), yes, no);
+        no.focus();
+      };
+      ask();
+      return el("li", { class: "rm-comment" }, [
+        el("div", { class: "rm-comment__head" }, [
+          el("b", {}, c.user_name),
+          el("time", { datetime: c.at }, whenLabel(c.at)),
+          actions,
+        ]),
+        el("div", { class: "rm-comment__body" }, c.body),
+      ]);
+    }
+
+    async function send() {
+      const body = box.value.trim();
+      if (!body) return box.focus();
+      post.disabled = box.disabled = true;
+      say("Posting…");
+      try {
+        const { comment } = await api(`/api/roadmap/${encodeURIComponent(item.id)}/comments`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ body }),
+        });
+        comments = [...comments, comment];
+        commentsFor.set(item.id, Promise.resolve(comments));
+        box.value = "";
+        box.dispatchEvent(new Event("input"));
+        say("");
+        draw();
+        setCount();
+      } catch (err) {
+        say(`Not posted: ${err.message}`, true);
+      } finally {
+        post.disabled = box.disabled = false;
+        box.focus();
+      }
+    }
+    post.addEventListener("click", send);
+    // Cmd/Ctrl+Enter posts; Enter on its own starts a new line.
+    box.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        send();
+      }
+    });
+
+    list.hidden = true;
+    say("Loading comments…");
+    loadComments(item.id, true).then(
+      (loaded) => {
+        comments = loaded;
+        say("");
+        draw();
+        if ((item.comments ?? 0) !== comments.length) setCount();
+      },
+      (err) => say(err.message, true)
+    );
+
+    return el("section", { class: "rm-discussion" }, [
+      el("h3", { class: "h5 rm-panel__label" }, "Discussion"),
+      list,
+      status,
+      el("div", { class: "rm-comment-form" }, [box, post]),
+    ]);
+  }
+
+  // ---------- Copy as Markdown ----------
+  // The whole item, ready to paste into Claude Code or anywhere else that reads Markdown.
+  function copyButton(item) {
+    const b = el("button", { class: "link-button rm-copy", type: "button" }, "Copy as Markdown");
+    let timer;
+    b.addEventListener("click", async () => {
+      clearTimeout(timer);
+      try {
+        const comments = await loadComments(item.id).catch(() => []);
+        await navigator.clipboard.writeText(toMarkdown(item, comments));
+        b.textContent = "Copied";
+      } catch {
+        b.textContent = "Couldn't copy";
+      }
+      timer = setTimeout(() => (b.textContent = "Copy as Markdown"), 2000);
+    });
+    return b;
+  }
+
+  function toMarkdown(item, comments) {
+    const lines = [`# ${item.title}`, ""];
+    const facts = [
+      ["Roadmap item", item.id],
+      ["Status", statusLabel(item.status)],
+      ["Phase", phaseLabel(item.phase)],
+      ["Area", item.area],
+      ["Owner", item.owner],
+      ["Urgent", item.urgent ? "Yes" : null],
+      ["Shipped", item.shipped_at ? dayLabel(item.shipped_at) : null],
+      ["Source", item.source],
+    ];
+    for (const [k, v] of facts) if (v) lines.push(`- **${k}:** ${v}`);
+    if (item.notes) lines.push("", "## Notes", "", item.notes);
+    if (item.links.length) {
+      lines.push("", "## Links", "", ...item.links.map((l) => `- [${(l.label || l.url).replace(/[[\]]/g, "\\$&")}](${l.url})`));
+    }
+    if (comments.length) {
+      lines.push("", "## Discussion");
+      for (const c of comments) {
+        lines.push("", `**${c.user_name}**, ${whenLabel(c.at)}:`, "", ...c.body.split("\n").map((l) => `> ${l}`.trimEnd()));
+      }
+    }
+    return `${lines.join("\n")}\n`;
   }
 
   // Links: label and URL per row. A row saves once it has a valid URL.
@@ -542,6 +672,9 @@ export function createRoadmap({ api, el }) {
     area.value = item.area ?? "";
     panel.querySelector('input[list="rm-owners"]').value = item.owner;
     panel.querySelector(".rm-urgent input").checked = item.urgent;
+    const notes = panel.querySelector(".rm-notes-box");
+    notes.value = item.notes;
+    autoGrow(notes);
     const title = panel.querySelector("#rm-panel-title");
     title.value = item.title;
     autoGrow(title);
@@ -772,3 +905,10 @@ function autoGrow(box) {
 
 const monthLabel = (ym) => new Date(`${ym}-01T00:00:00`).toLocaleDateString("en-AU", { month: "long", year: "numeric" });
 const dayLabel = (ymd) => new Date(`${ymd}T00:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+// "14 Dec, 10:02 am", with the year when it isn't this year.
+function whenLabel(iso) {
+  const d = new Date(iso);
+  const opts = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" };
+  if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
+  return d.toLocaleString("en-AU", opts);
+}

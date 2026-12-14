@@ -6,9 +6,9 @@ export const AREAS = ["Merchandising", "Pelican", "Mouse", "Product page", "Cont
 
 // Board columns, in order.
 export const PHASES = [
-  { key: "before_christmas", label: "Before Christmas" },
-  { key: "extra_day", label: "Extra day" },
-  { key: "january", label: "January" },
+  { key: "triage", label: "Triage" },
+  { key: "this_month", label: "This Month" },
+  { key: "next_month", label: "Next Month" },
   { key: "later", label: "Later" },
   { key: "parked", label: "Parked" },
 ];

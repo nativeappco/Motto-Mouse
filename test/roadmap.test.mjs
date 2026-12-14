@@ -1,20 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { cleanFields, InputError } from "../netlify/lib/roadmap.mjs";
+import { cleanComment, cleanFields, InputError } from "../netlify/lib/roadmap.mjs";
 import { AREAS, PHASES, STATUSES } from "../netlify/lib/roadmap-config.mjs";
 
 test("cleanFields tidies an update", () => {
   const out = cleanFields({
     title: "  Saved size ",
-    notes: ["one", "  ", " two "],
+    notes: "  - one\r\n- two\n ",
     links: [{ label: " PDP ", url: " https://example.com/a " }, { label: "", url: "" }],
     area: "",
     owner: " Liv ",
   });
   assert.deepEqual(out, {
     title: "Saved size",
-    notes: ["one", "two"],
+    notes: "- one\n- two",
     links: [{ label: "PDP", url: "https://example.com/a" }],
     area: null,
     owner: "Liv",
@@ -28,7 +28,8 @@ test("cleanFields refuses bad values", () => {
     { phase: "march" },
     { area: "Warehouse" },
     { urgent: "yes" },
-    { notes: "a note" },
+    { notes: ["a list"] },
+    { notes: "x".repeat(20001) },
     { links: [{ label: "x", url: "javascript:alert(1)" }] },
     { links: [{ label: "no url", url: "" }] },
     { sort: 3 },
@@ -55,5 +56,12 @@ test("the seed holds 38 valid items", () => {
     assert.ok(PHASES.some((p) => p.key === fields.phase), id);
     assert.ok(STATUSES.some((s) => s.key === fields.status), id);
     cleanFields(fields, { creating: true });
+  }
+});
+
+test("cleanComment needs some text", () => {
+  assert.equal(cleanComment({ body: "  Looks good\r\nShip it  " }), "Looks good\nShip it");
+  for (const body of [null, {}, { body: "   " }, { body: 3 }, { body: "x".repeat(10001) }]) {
+    assert.throws(() => cleanComment(body), InputError, JSON.stringify(body));
   }
 });
