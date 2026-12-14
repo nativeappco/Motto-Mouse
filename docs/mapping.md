@@ -45,11 +45,26 @@ How a Rex colour name becomes filter colours:
 
 - **On the colour sheet:** the 618 Rex colour names on Motto's "Colour Filters - REX colours applied" sheet get exactly the sheet's colours. **CHOC/PINK** is Brown and Pink. **BLACK ANIMAL** is Black and Animal Print.
 - **Not on the sheet:** Mouse reads the name word by word. Every word that names a colour or a pattern counts, and short forms like BLK, BRWN, NVY and WHT are known. **PLUM STRIPE** is Purple and Stripe. **DUSTY ORCHID** is Pink and Purple. Run-together names like **NAVYSPECKLE** are split too.
-- **Nothing recognised:** the field is left as it is and the preview says why. Add a Rules row on COLOURWAY that writes the colour to Colour [filter], eg **ZIGGY** → **purple**. Rules add to what the sheet gives; they don't replace it.
+- **Nothing recognised:** the field is left as it is and the preview says why. Add the name to the colour sheet (below) and re-sync the box.
 
-Check any name on the Mapping page: type it into the **Colour filter** box and Mouse shows what it gets and where that came from.
+### Checking and adding a name
 
-Mouse writes the full list each time, so a product's filter colours are always those for its colourway. It only ever writes the colours above. To change what a name on the sheet gets, send an updated sheet and it's loaded into Mouse.
+On the Mapping page, type a Rex colour name into the **Colour filter** box and press **Check**. Mouse shows what it gets and where that came from.
+
+- **Nothing found**, eg **TOILET**: tick its filter colours and press **Add to colour sheet**. Every sync and re-sync from then on uses them.
+- **Read from its words** but wrong: tick the right colours and add it to the sheet. The sheet always wins over reading the words.
+- **Added in Mouse already:** change the ticks and press **Save**, or **Take off the sheet**.
+- **On Motto's sheet:** it can't be changed here. Send an updated sheet instead.
+
+Adding a name only changes products when they're next synced. To fix products already in Shopify, re-sync Colour [filter] on the [Backfill](backfill.md) page. Every add and removal is in the Activity log.
+
+### The whole sheet
+
+**View colour sheet** under the check box lists every name and its filter colours: Motto's 618, plus the ones added in Mouse, which are shown in bold with who added them. Search by name or colour, eg *brown* lists every name that goes to Brown.
+
+Names added in Mouse are kept separately from Motto's sheet, so loading an updated sheet never loses them. If the new sheet has one of those names, the sheet's colours win.
+
+Mouse writes the full list each time, so a product's filter colours are always those for its colourway. It only ever writes the colours above. Rules on COLOURWAY that write to Colour [filter] still work, and add to what the sheet gives.
 
 ### Keeping Shopify's Color list clean
 

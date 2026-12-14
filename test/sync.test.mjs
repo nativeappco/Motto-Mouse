@@ -19,7 +19,8 @@ import { EXTRACTS, extractSources, firstPdf, promptHash, sectionText, sourceText
 import { applyChanges, buildRequests, skuMatches } from "../netlify/lib/shopify-products.mjs";
 import { buildPreview, mappedKeys } from "../netlify/lib/sync.mjs";
 import { missingScopes } from "../netlify/lib/shopify-auth.mjs";
-import { describeColours, FILTER_HANDLES, FILTERS, filterColours } from "../netlify/lib/colours.mjs";
+import { colourSheet, describeColours, FILTER_HANDLES, FILTERS, filterColours } from "../netlify/lib/colours.mjs";
+import { validateAddition } from "../netlify/lib/colour-additions.mjs";
 import { TABLE } from "../netlify/lib/colour-table.mjs";
 
 test("an Airtable SKU matches every size of that product and nothing else", () => {
@@ -1019,6 +1020,38 @@ test("a colour name Mouse can't read leaves the filter alone and says so", () =>
   // A filter colour Shopify's Color list doesn't have yet is left out, and nothing goes as plain text.
   const partial = buildPreview(colourBox("CHOC/PINK"), product(), colourBuiltin(), colourFilter({ brown: ENTRIES.brown }));
   assert.deepEqual(JSON.parse(partial.changes[0].value), [ENTRIES.brown]);
+});
+
+test("a name added to the colour sheet in Mouse gets its colours, after the client's sheet and before the words", () => {
+  const added = { TOILET: { colours: ["brown"] }, "PLUM STRIPE": { colours: ["purple"] }, EARTH: { colours: ["green"] } };
+  assert.deepEqual(filterColours("toilet", added), { colours: ["brown"], how: "added" });
+  // An added name wins over reading its words…
+  assert.deepEqual(filterColours("PLUM STRIPE", added), { colours: ["purple"], how: "added" });
+  // …and never over the client's sheet.
+  assert.deepEqual(filterColours("EARTH", added), { colours: ["brown"], how: "table" });
+
+  const defs = colourFilter(ENTRIES);
+  const { rows, changes } = buildPreview(colourBox("TOILET"), product(), colourBuiltin(), defs, { colourAdditions: added });
+  assert.equal(rows[0].action, "set");
+  assert.deepEqual(coloursOf(changes[0]), ["brown"]);
+  assert.match(buildPreview(colourBox("TOILET"), product(), colourBuiltin(), defs).rows[0].reason, /add it to the colour sheet on the Mapping page/);
+});
+
+test("only a new name with real filter colours can be added to the colour sheet", () => {
+  assert.deepEqual(validateAddition(" toilet ", ["pink", "brown", "brown"]), { name: "TOILET", colours: ["brown", "pink"] });
+  assert.match(validateAddition("EARTH", ["brown"]).error, /already on Motto's colour sheet/);
+  assert.match(validateAddition("TOILET", []).error, /at least one/);
+  assert.match(validateAddition("TOILET", ["beige"]).error, /isn't one of the filter colours/);
+  assert.match(validateAddition("   ", ["brown"]).error, /Enter a colour name/);
+  assert.match(validateAddition("X".repeat(101), ["brown"]).error, /at most 100/);
+});
+
+test("the colour sheet lists the client's names and the added ones, in name order", () => {
+  const sheet = colourSheet({ TOILET: { colours: ["brown"], addedBy: "Martin", addedAt: "2026-12-14T00:00:00.000Z" }, EARTH: { colours: ["green"] } });
+  assert.equal(sheet.length, Object.keys(TABLE).length + 1);
+  assert.deepEqual(sheet.find((r) => r.name === "TOILET"), { name: "TOILET", colours: ["brown"], how: "added", addedBy: "Martin", addedAt: "2026-12-14T00:00:00.000Z" });
+  assert.deepEqual(sheet.find((r) => r.name === "EARTH"), { name: "EARTH", colours: ["brown"], how: "table" });
+  assert.deepEqual(sheet.map((r) => r.name), [...sheet.map((r) => r.name)].sort((a, b) => a.localeCompare(b)));
 });
 
 test("rules on the colourway add to the colour filter, and a mapping of its own replaces the built-in", () => {

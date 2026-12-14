@@ -3,10 +3,11 @@ import { FILTERS, TABLE } from "./colour-table.mjs";
 // The colour filter: which of Motto's filter colours (Shopify's Color entries, custom.colour) a Rex colour name
 // stands for. "CHOC/PINK" is Brown and Pink; "BLACK ANIMAL" is Black and Animal Print.
 //
-// A colour name the sheet lists (colour-table.mjs) gets exactly the sheet's colours. One it doesn't, which Rex
-// gains all the time, is read word by word: each word that names a colour or a pattern adds its filter colours
+// A colour name the sheet lists (colour-table.mjs) gets exactly the sheet's colours, and so does one added to the
+// sheet from the Mapping page (colour-additions.mjs, passed in as `added`). Any other, which Rex gains all the
+// time, is read word by word: each word that names a colour or a pattern adds its filter colours
 // (WORDS below), and short forms like BLK, BRWN and NVY are known. A name with no known word gets nothing, and
-// the sync says so; a rule on COLOURWAY in Mapping can then cover it.
+// the sync says so; it can then be added to the sheet on the Mapping page.
 
 export { FILTERS };
 export const COLOUR_METAOBJECT = "shopify--color-pattern";
@@ -103,11 +104,13 @@ function split(word) {
 // "Animal print" is one word (an animal print isn't a print).
 const words = (name) => name.toLowerCase().replace(/animal[\s-]*print/g, "animalprint").split(/[^a-z0-9]+/).filter(Boolean).flatMap(split);
 
-// The filter colours for one Rex colour name: { colours (handles), how: "table" | "words" | null }.
-export function filterColours(name) {
+// The filter colours for one Rex colour name: { colours (handles), how: "table" | "added" | "words" | null }.
+// `added` is the names added to the sheet in Mouse: { NAME: { colours } }.
+export function filterColours(name, added = {}) {
   const key = normalise(name);
   if (!key) return { colours: [], how: null };
   if (TABLE[key]) return { colours: TABLE[key], how: "table" };
+  if (added[key]) return { colours: added[key].colours, how: "added" };
   const colours = [];
   for (const w of words(key)) for (const c of WORDS[w] ?? []) if (!colours.includes(c)) colours.push(c);
   // In the sheet's order, so the same colours always come out the same way round.
@@ -116,8 +119,8 @@ export function filterColours(name) {
 }
 
 // The filter colours for a cell's colour names (a lookup can hold several): { colours, found: [{ name, colours, how }] }.
-export function filterColoursFor(names) {
-  const found = names.map((name) => ({ name: normalise(name), ...filterColours(name) }));
+export function filterColoursFor(names, added = {}) {
+  const found = names.map((name) => ({ name: normalise(name), ...filterColours(name, added) }));
   const colours = [];
   for (const f of found) for (const c of f.colours) if (!colours.includes(c)) colours.push(c);
   return { colours, found };
@@ -133,4 +136,14 @@ export function describeColours(definitions) {
     extras: entries ? entries.filter((h) => !FILTER_HANDLES.includes(h)).map((h) => ({ handle: h, label: def.choiceLabels?.[h] ?? h })) : [],
     names: Object.keys(TABLE).length,
   };
+}
+
+// The whole sheet for the Mapping page: the client's names and those added in Mouse, in name order.
+// [{ name, colours, how: "table" | "added", addedBy?, addedAt? }]
+export function colourSheet(added = {}) {
+  const rows = [
+    ...Object.entries(TABLE).map(([name, colours]) => ({ name, colours, how: "table" })),
+    ...Object.entries(added).filter(([name]) => !TABLE[name]).map(([name, a]) => ({ name, colours: a.colours, how: "added", addedBy: a.addedBy, addedAt: a.addedAt })),
+  ];
+  return rows.sort((a, b) => a.name.localeCompare(b.name));
 }
