@@ -38,7 +38,7 @@
           <li><a href="index.html">Getting started</a></li>
           <li><a href="lookup.html">Lookup</a></li>
           <li><a href="stock.html">Stock</a></li>
-          <li><a href="roadmap.html" aria-current="page">Roadmap</a><ul class="help-nav__toc"><li><a href="#the-board">The board</a></li><li><a href="#filters">Filters</a></li><li><a href="#changelog">Changelog</a></li><li><a href="#editing">Editing</a></li><li><a href="#setting-it-up">Setting it up</a></li></ul></li>
+          <li><a href="roadmap.html" aria-current="page">Roadmap</a><ul class="help-nav__toc"><li><a href="#the-board">The board</a></li><li><a href="#filters">Filters</a></li><li><a href="#changelog">Changelog</a></li><li><a href="#discussion">Discussion</a></li><li><a href="#copy-as-markdown">Copy as Markdown</a></li><li><a href="#editing">Editing</a></li><li><a href="#setting-it-up">Setting it up</a></li></ul></li>
           <li><a href="claude.html">Claude</a></li>
           <li><a href="mapping.html">Mapping</a></li>
           <li><a href="backfill.html">Backfill</a></li>
@@ -52,17 +52,22 @@
       <p class="help-lede">Motto's open work in one place, and everything that's shipped.</p>
       <h2 id="the-board" class="help-h2">The board</h2>
       <p>One column per phase: <strong>Triage</strong>, <strong>This Month</strong>, <strong>Next Month</strong>, <strong>Later</strong> and <strong>Parked</strong>. New things land in Triage until they have a month. The number next to each is how many items are showing in it.</p>
-      <p>Each card shows the item's status, its area, who owns it and how many links it has. <strong>Urgent</strong> items carry a red pill.</p>
+      <p>Each card shows the item's status, its area, who owns it, and how many links and comments it has. <strong>Urgent</strong> items carry a red pill.</p>
       <div class="help-table"><table><thead><tr><th>Status</th><th>Colour</th></tr></thead><tbody><tr><td>To do</td><td>Plain</td></tr><tr><td>In progress</td><td>Blue</td></tr><tr><td>Waiting on Motto</td><td>Yellow</td></tr><tr><td>Done</td><td>Green</td></tr></tbody></table></div>
-      <p>Click a card to open it: notes, links (they open in a new tab) and where the item came from.</p>
+      <p>Click a card to open it: notes, links (they open in a new tab), where the item came from, and the discussion.</p>
       <p>On a phone, swipe sideways to move between columns.</p>
       <h2 id="filters" class="help-h2">Filters</h2>
       <p>Search looks through titles and notes. Area, owner and status narrow it down further. Mouse remembers your filters on that browser.</p>
       <h2 id="changelog" class="help-h2">Changelog</h2>
       <p>Done items leave the board and move to <strong>Changelog</strong>, grouped by the month they were finished, newest first. The date is set when an item is marked done, and cleared if it's moved back.</p>
+      <h2 id="discussion" class="help-h2">Discussion</h2>
+      <p>Anyone signed in can comment on an item, at the bottom of its panel. Write your comment and press <strong>Comment</strong>, or Cmd+Enter (Ctrl+Enter on Windows). Enter on its own starts a new line.</p>
+      <p>You can delete your own comments. Admins can delete any comment. Comments show up on the <a href="accounts.html#activity">Activity</a> page.</p>
+      <h2 id="copy-as-markdown" class="help-h2">Copy as Markdown</h2>
+      <p><strong>Copy as Markdown</strong> at the top of the panel copies the whole item: title, details, notes, links and the discussion. Paste it into Claude Code (or anywhere else) to start work on it.</p>
       <h2 id="editing" class="help-h2">Editing</h2>
       <p>Only admins can change anything (see <a href="accounts.html#roles">roles</a>). Everyone else signed in to Mouse can see it all. Every change is recorded on the <a href="accounts.html#activity">Activity</a> page.</p>
-      <ul><li><strong>Change a field</strong>: open the item and edit it. It saves as soon as you leave the field. <em>Saved</em> shows at the top of the panel, or what went wrong.</li><li><strong>Add an item</strong>: <strong>Add item</strong> at the bottom of a column. It starts in that column (and in the area, owner and status you've filtered by).</li><li><strong>Move an item</strong>: drag the card to another column or another spot in its column. On a phone, press and hold the card first. The <strong>Phase</strong> in the panel moves it too, to the bottom of the new column.</li><li><strong>Notes</strong>: one box per bullet. Enter starts a new bullet. The arrows reorder them.</li><li><strong>Links</strong>: a label and a full URL (starting https://).</li><li><strong>Delete</strong>: at the bottom of the panel, then confirm.</li></ul>
+      <ul><li><strong>Change a field</strong>: open the item and edit it. It saves as soon as you leave the field. <em>Saved</em> shows at the top of the panel, or what went wrong.</li><li><strong>Add an item</strong>: <strong>Add item</strong> at the bottom of a column. It starts in that column (and in the area, owner and status you've filtered by).</li><li><strong>Move an item</strong>: drag the card to another column or another spot in its column. On a phone, press and hold the card first. The <strong>Phase</strong> in the panel moves it too, to the bottom of the new column.</li><li><strong>Notes</strong>: one free-text box. Write it however you like; starting lines with <code>- </code> makes a list in the Markdown copy.</li><li><strong>Links</strong>: a label and a full URL (starting https://).</li><li><strong>Delete</strong>: at the bottom of the panel, then confirm.</li></ul>
       <h2 id="setting-it-up" class="help-h2">Setting it up</h2>
       <p>Areas, phases and statuses are set in <code>netlify/lib/roadmap-config.mjs</code>. The items live in the <code>roadmap_items</code> table in Netlify Database. <code>roadmap-seed.json</code> holds the first 38: <code>node scripts/roadmap-seed.mjs</code> turns it into a migration, which adds missing items and never overwrites ones that have been changed since.</p>
 

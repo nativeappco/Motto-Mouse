@@ -7,18 +7,19 @@ import { AREAS, PHASES, STATUSES } from "./roadmap-config.mjs";
 const PHASE_KEYS = PHASES.map((p) => p.key);
 const STATUS_KEYS = STATUSES.map((s) => s.key);
 
-const LIMITS = { title: 300, owner: 80, source: 200, note: 2000, notes: 100, label: 200, url: 2000, links: 50 };
+const LIMITS = { title: 300, owner: 80, source: 200, notes: 20000, label: 200, url: 2000, links: 50, comment: 10000 };
 
 // Fields a client may set. id, sort, shipped_at and updated_at are the server's (or the database's).
 const EDITABLE = ["title", "area", "phase", "status", "owner", "urgent", "notes", "links", "source"];
 
 export class InputError extends Error {}
 export class NotFoundError extends Error {}
+export class ForbiddenError extends Error {}
 
 const text = (v, field, max) => {
   if (v == null) return "";
   if (typeof v !== "string") throw new InputError(`${field} must be text`);
-  const s = v.trim();
+  const s = v.replace(/\r\n?/g, "\n").trim();
   if (s.length > max) throw new InputError(`${field} is too long (${max} characters at most)`);
   return s;
 };
@@ -65,11 +66,7 @@ export function cleanFields(body, { creating = false } = {}) {
     if (typeof body.urgent !== "boolean") throw new InputError("Urgent must be true or false");
     out.urgent = body.urgent;
   }
-  if ("notes" in body) {
-    if (!Array.isArray(body.notes)) throw new InputError("Notes must be a list");
-    out.notes = body.notes.map((n) => text(n, "A note", LIMITS.note)).filter(Boolean);
-    if (out.notes.length > LIMITS.notes) throw new InputError(`${LIMITS.notes} notes at most`);
-  }
+  if ("notes" in body) out.notes = text(body.notes, "Notes", LIMITS.notes);
   if ("links" in body) {
     if (!Array.isArray(body.links)) throw new InputError("Links must be a list");
     out.links = [];
@@ -94,28 +91,32 @@ const pool = () => (db ??= getDatabase()).pool;
 const COLUMNS = `id, title, area, phase, status, owner, urgent, notes, links, source, sort,
   to_char(shipped_at, 'YYYY-MM-DD') AS shipped_at, updated_at`;
 
-const JSON_COLUMNS = new Set(["notes", "links"]);
+const JSON_COLUMNS = new Set(["links"]);
 const param = (key, value) => (JSON_COLUMNS.has(key) ? JSON.stringify(value) : value);
 
+// Each item comes with how many comments it has (`comments`).
 export async function listItems() {
-  const { rows } = await pool().query(`SELECT ${COLUMNS} FROM roadmap_items ORDER BY phase, sort, id`);
+  const { rows } = await pool().query(
+    `SELECT ${COLUMNS}, (SELECT count(*) FROM roadmap_comments c WHERE c.item_id = roadmap_items.id)::int AS comments
+     FROM roadmap_items ORDER BY phase, sort, id`
+  );
   return rows;
 }
 
 // New items get the next m number and go to the bottom of their column.
 export async function createItem(fields) {
-  const f = { status: "todo", owner: "", urgent: false, notes: [], links: [], source: "", area: null, ...fields };
+  const f = { status: "todo", owner: "", urgent: false, notes: "", links: [], source: "", area: null, ...fields };
   // Two creates at once can pick the same id; the loser tries again.
   for (let attempt = 0; ; attempt++) {
     try {
       const { rows } = await pool().query(
         `INSERT INTO roadmap_items (id, title, area, phase, status, owner, urgent, notes, links, source, sort)
          SELECT 'm' || lpad((coalesce(max(substring(id FROM 2)::int), 0) + 1)::text, 2, '0'),
-                $1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9,
+                $1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9,
                 (SELECT coalesce(max(sort), 0) + 1 FROM roadmap_items WHERE phase = $3)
          FROM roadmap_items WHERE id ~ '^m[0-9]+$'
          RETURNING ${COLUMNS}`,
-        [f.title, f.area, f.phase, f.status, f.owner, f.urgent, JSON.stringify(f.notes), JSON.stringify(f.links), f.source]
+        [f.title, f.area, f.phase, f.status, f.owner, f.urgent, f.notes, JSON.stringify(f.links), f.source]
       );
       return rows[0];
     } catch (err) {
@@ -183,4 +184,52 @@ export async function deleteItem(id) {
   const { rows } = await pool().query("DELETE FROM roadmap_items WHERE id = $1 RETURNING id, title", [id]);
   if (!rows[0]) throw new NotFoundError("That item no longer exists");
   return rows[0];
+}
+
+// ---------- Comments ----------
+// The discussion under an item. Anyone signed in can comment; the author or an admin can delete a comment.
+
+const COMMENT_COLUMNS = "id::text AS id, item_id, at, user_email, user_name, body";
+
+export function cleanComment(body) {
+  if (!body || typeof body !== "object") throw new InputError("Invalid request");
+  const out = text(body.body, "A comment", LIMITS.comment);
+  if (!out) throw new InputError("Write something first");
+  return out;
+}
+
+export async function listComments(itemId) {
+  const { rows } = await pool().query(`SELECT ${COMMENT_COLUMNS} FROM roadmap_comments WHERE item_id = $1 ORDER BY at, id`, [itemId]);
+  return rows;
+}
+
+/** Adds a comment. Returns it and its item's title. */
+export async function addComment(itemId, who, body) {
+  const { rows } = await pool().query(
+    `WITH item AS (SELECT id, title FROM roadmap_items WHERE id = $1),
+     added AS (
+       INSERT INTO roadmap_comments (item_id, user_id, user_email, user_name, body)
+       SELECT id, $2, $3, $4, $5 FROM item
+       RETURNING ${COMMENT_COLUMNS}
+     )
+     SELECT added.*, item.title FROM added, item`,
+    [itemId, who.id ?? null, who.email, who.name, body]
+  );
+  if (!rows[0]) throw new NotFoundError("That item no longer exists");
+  const { title, ...comment } = rows[0];
+  return { comment, title };
+}
+
+/** Deletes a comment if `who` wrote it or `isAdmin`. Returns the comment and its item's title. */
+export async function deleteComment(itemId, commentId, who, isAdmin) {
+  if (!/^[0-9]{1,18}$/.test(commentId ?? "")) throw new NotFoundError("That comment no longer exists");
+  const { rows } = await pool().query(
+    `SELECT c.user_email, i.title FROM roadmap_comments c JOIN roadmap_items i ON i.id = c.item_id WHERE c.id = $1 AND c.item_id = $2`,
+    [commentId, itemId]
+  );
+  const found = rows[0];
+  if (!found) throw new NotFoundError("That comment no longer exists");
+  if (!isAdmin && found.user_email !== who.email) throw new ForbiddenError("You can only delete your own comments");
+  await pool().query("DELETE FROM roadmap_comments WHERE id = $1", [commentId]);
+  return found;
 }

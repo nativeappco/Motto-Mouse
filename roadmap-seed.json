@@ -7,13 +7,7 @@
     "status": "doing",
     "owner": "Martin",
     "urgent": true,
-    "notes": [
-      "Collections lost their manual sort on 11 Dec, sale and final sale items jumped to the top",
-      "Old Overdose merchandising app has a rule on that collection ranking by final sale and sale tags",
-      "3,947 of 7,553 products bulk updated that day, 666 of 1,144 final sale products touched",
-      "Most collections switched to New arrivals sort as a stopgap",
-      "Next: remove the old app, rebuild the rules in Pelican merchandising"
-    ],
+    "notes": "- Collections lost their manual sort on 11 Dec, sale and final sale items jumped to the top\n- Old Overdose merchandising app has a rule on that collection ranking by final sale and sale tags\n- 3,947 of 7,553 products bulk updated that day, 666 of 1,144 final sale products touched\n- Most collections switched to New arrivals sort as a stopgap\n- Next: remove the old app, rebuild the rules in Pelican merchandising",
     "links": [
       {
         "label": "Merchandising tool rules (Shopify admin)",
@@ -31,11 +25,7 @@
     "status": "doing",
     "owner": "Martin",
     "urgent": true,
-    "notes": [
-      "Doc drafted 13 Dec, reply to Motto still to go",
-      "Recommendation on whether a backup app is worth it",
-      "How it sits next to cybersecurity insurance"
-    ],
+    "notes": "- Doc drafted 13 Dec, reply to Motto still to go\n- Recommendation on whether a backup app is worth it\n- How it sits next to cybersecurity insurance",
     "links": [
       {
         "label": "Shopify backups and security doc",
@@ -53,11 +43,7 @@
     "status": "doing",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Product screen shows missing alt text even though the job queue is empty",
-      "Run a bulk job to clear the backlog",
-      "Main image per product is enough if limits are tight, but limits can be raised"
-    ],
+    "notes": "- Product screen shows missing alt text even though the job queue is empty\n- Run a bulk job to clear the backlog\n- Main image per product is enough if limits are tight, but limits can be raised",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 3
@@ -70,10 +56,7 @@
     "status": "doing",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Late shoots mean products land before photos",
-      "Manual run still available from the product screen"
-    ],
+    "notes": "- Late shoots mean products land before photos\n- Manual run still available from the product screen",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 4
@@ -86,9 +69,7 @@
     "status": "waiting",
     "owner": "Lizzie",
     "urgent": false,
-    "notes": [
-      "Lizzie to show it on her next Monday run"
-    ],
+    "notes": "- Lizzie to show it on her next Monday run",
     "links": [
       {
         "label": "Mouse",
@@ -106,12 +87,7 @@
     "status": "doing",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Move to custom.subcategories (preset choices)",
-      "Fill the gap from when they weren't applied",
-      "Strip old free-text values that no longer belong",
-      "Confirm Mouse is applying them to new products"
-    ],
+    "notes": "- Move to custom.subcategories (preset choices)\n- Fill the gap from when they weren't applied\n- Strip old free-text values that no longer belong\n- Confirm Mouse is applying them to new products",
     "links": [
       {
         "label": "Mouse",
@@ -133,12 +109,7 @@
     "status": "doing",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Group older products by master product title so new colourways link automatically",
-      "Review group tags are messy",
-      "Script: 100 sample suggestions first, then bulk overnight",
-      "Lizzie may backfill some from Airtable first"
-    ],
+    "notes": "- Group older products by master product title so new colourways link automatically\n- Review group tags are messy\n- Script: 100 sample suggestions first, then bulk overnight\n- Lizzie may backfill some from Airtable first",
     "links": [
       {
         "label": "Mouse",
@@ -156,11 +127,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "How to add looks to the theme blocks",
-      "How merchandising publishes to live collections",
-      "For Liv, who gets about a week to practise"
-    ],
+    "notes": "- How to add looks to the theme blocks\n- How merchandising publishes to live collections\n- For Liv, who gets about a week to practise",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 8
@@ -173,11 +140,7 @@
     "status": "doing",
     "owner": "Lizzie",
     "urgent": false,
-    "notes": [
-      "10 FAQs per product, bloggers first as the test group",
-      "Lizzie reworking the FAQ prompt on fabric claims (polyester)",
-      "Feeds the ChatGPT ads test this week"
-    ],
+    "notes": "- 10 FAQs per product, bloggers first as the test group\n- Lizzie reworking the FAQ prompt on fabric claims (polyester)\n- Feeds the ChatGPT ads test this week",
     "links": [],
     "source": "WIP 10 Dec, Slack",
     "sort": 9
@@ -190,13 +153,7 @@
     "status": "doing",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Prototype shared, team feedback first, then build on staging",
-      "Image layout: slider on mobile, grid or editorial on desktop",
-      "One template, sections hide when they have no content",
-      "Make it a set, style it your way (Pelican), image hotspots, FAQs",
-      "How it fits held back until the data is there"
-    ],
+    "notes": "- Prototype shared, team feedback first, then build on staging\n- Image layout: slider on mobile, grid or editorial on desktop\n- One template, sections hide when they have no content\n- Make it a set, style it your way (Pelican), image hotspots, FAQs\n- How it fits held back until the data is there",
     "links": [
       {
         "label": "PDP concept",
@@ -218,13 +175,7 @@
     "status": "doing",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Auto-select size from past orders or account",
-      "Prompt to save a size the first time one is picked",
-      "Quick shop hover picks the saved size",
-      "Fallback for products in a different size range",
-      "Collection page filter later"
-    ],
+    "notes": "- Auto-select size from past orders or account\n- Prompt to save a size the first time one is picked\n- Quick shop hover picks the saved size\n- Fallback for products in a different size range\n- Collection page filter later",
     "links": [
       {
         "label": "PDP concept",
@@ -242,9 +193,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Three-month free trial already running, so get it on now"
-    ],
+    "notes": "- Three-month free trial already running, so get it on now",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 12
@@ -257,10 +206,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Set up with the new product page",
-      "Pick the first tests together"
-    ],
+    "notes": "- Set up with the new product page\n- Pick the first tests together",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 13
@@ -273,9 +219,7 @@
     "status": "waiting",
     "owner": "Motto",
     "urgent": false,
-    "notes": [
-      "Options delivered, Motto to pick one"
-    ],
+    "notes": "- Options delivered, Motto to pick one",
     "links": [
       {
         "label": "Christmas header icons",
@@ -293,13 +237,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Our story, Our fabrics, Personal styling, Body and fit guidance",
-      "Live in the footer",
-      "Lots of text, so needs page and sub-page structure, not one wall",
-      "Mock-up from Motto's Claude artifact",
-      "Quick build vs simpler short-term option"
-    ],
+    "notes": "- Our story, Our fabrics, Personal styling, Body and fit guidance\n- Live in the footer\n- Lots of text, so needs page and sub-page structure, not one wall\n- Mock-up from Motto's Claude artifact\n- Quick build vs simpler short-term option",
     "links": [
       {
         "label": "Cornerstone pages mock-up (Motto)",
@@ -317,10 +255,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Feed the docs into the Pelican collection FAQ prompts",
-      "Pain points from the hero and bestseller doc too"
-    ],
+    "notes": "- Feed the docs into the Pelican collection FAQ prompts\n- Pain points from the hero and bestseller doc too",
     "links": [],
     "source": "Message, weekend",
     "sort": 2
@@ -333,10 +268,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Blog article template, rewritten later for Substack",
-      "Keep effort low for Martin and Britt"
-    ],
+    "notes": "- Blog article template, rewritten later for Substack\n- Keep effort low for Martin and Britt",
     "links": [],
     "source": "Message, weekend",
     "sort": 3
@@ -349,9 +281,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Drop a banner into a collection without theme edits"
-    ],
+    "notes": "- Drop a banner into a collection without theme edits",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 4
@@ -364,11 +294,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Mouse now sets related product groups",
-      "Turn off the Pelican rule once swatch blocks no longer use it",
-      "Tidy duplicate badge rules while there"
-    ],
+    "notes": "- Mouse now sets related product groups\n- Turn off the Pelican rule once swatch blocks no longer use it\n- Tidy duplicate badge rules while there",
     "links": [
       {
         "label": "Motto theme audit",
@@ -386,10 +312,7 @@
     "status": "todo",
     "owner": "Lizzie",
     "urgent": false,
-    "notes": [
-      "On upload, check older colourways are in the same group",
-      "Mouse or the upload checklist"
-    ],
+    "notes": "- On upload, check older colourways are in the same group\n- Mouse or the upload checklist",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 2
@@ -402,11 +325,7 @@
     "status": "waiting",
     "owner": "Lizzie",
     "urgent": false,
-    "notes": [
-      "Staging and production only, live theme backed up on each deploy",
-      "Campaign themes copied from production, never staging",
-      "Lizzie to set the rules for key moments"
-    ],
+    "notes": "- Staging and production only, live theme backed up on each deploy\n- Campaign themes copied from production, never staging\n- Lizzie to set the rules for key moments",
     "links": [
       {
         "label": "Theme guide: live, staging and content edits",
@@ -424,9 +343,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Fit in around the product page if possible"
-    ],
+    "notes": "- Fit in around the product page if possible",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 4
@@ -439,11 +356,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Relevance first",
-      "Popular searches, rotating prompts, trending",
-      "Mobile needs the most work"
-    ],
+    "notes": "- Relevance first\n- Popular searches, rotating prompts, trending\n- Mobile needs the most work",
     "links": [
       {
         "label": "PDP concept (search ideas)",
@@ -461,10 +374,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Badges in search, quick shop and collections",
-      "Back in stock badge"
-    ],
+    "notes": "- Badges in search, quick shop and collections\n- Back in stock badge",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 2
@@ -477,9 +387,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Overlaps with Body and fit guidance"
-    ],
+    "notes": "- Overlaps with Body and fit guidance",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 3
@@ -492,9 +400,7 @@
     "status": "waiting",
     "owner": "Motto",
     "urgent": false,
-    "notes": [
-      "Needs content first"
-    ],
+    "notes": "- Needs content first",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 4
@@ -507,10 +413,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Past lives with shop the look",
-      "Option: a photo per live through Pelican looks"
-    ],
+    "notes": "- Past lives with shop the look\n- Option: a photo per live through Pelican looks",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 5
@@ -523,10 +426,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Campaign hero slides",
-      "Lizzie to send examples"
-    ],
+    "notes": "- Campaign hero slides\n- Lizzie to send examples",
     "links": [
       {
         "label": "PDP concept (homepage)",
@@ -548,10 +448,7 @@
     "status": "doing",
     "owner": "Motto",
     "urgent": false,
-    "notes": [
-      "Britt leading, more real and editorial",
-      "AI-made dynamic content, animated hero banners"
-    ],
+    "notes": "- Britt leading, more real and editorial\n- AI-made dynamic content, animated hero banners",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 7
@@ -564,9 +461,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Built in the prototype, pulls live Pelican looks"
-    ],
+    "notes": "- Built in the prototype, pulls live Pelican looks",
     "links": [
       {
         "label": "PDP concept (shop the looks)",
@@ -584,9 +479,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Same product template, sections appear when content exists"
-    ],
+    "notes": "- Same product template, sections appear when content exists",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 9
@@ -599,9 +492,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Chat with Unicorn Cart (Sylvie)"
-    ],
+    "notes": "- Chat with Unicorn Cart (Sylvie)",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 10
@@ -614,9 +505,7 @@
     "status": "waiting",
     "owner": "Motto",
     "urgent": false,
-    "notes": [
-      "Map the journey and what Rex can do first"
-    ],
+    "notes": "- Map the journey and what Rex can do first",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 11
@@ -629,9 +518,7 @@
     "status": "todo",
     "owner": "Martin",
     "urgent": false,
-    "notes": [
-      "Ideas in the prototype"
-    ],
+    "notes": "- Ideas in the prototype",
     "links": [
       {
         "label": "PDP concept (navigation)",
@@ -649,7 +536,7 @@
     "status": "todo",
     "owner": "Motto",
     "urgent": false,
-    "notes": [],
+    "notes": "",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 1
@@ -662,7 +549,7 @@
     "status": "todo",
     "owner": "Motto",
     "urgent": false,
-    "notes": [],
+    "notes": "",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 2
@@ -675,7 +562,7 @@
     "status": "todo",
     "owner": "Motto",
     "urgent": false,
-    "notes": [],
+    "notes": "",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 3
@@ -688,9 +575,7 @@
     "status": "done",
     "owner": "Motto",
     "urgent": false,
-    "notes": [
-      "Live from Melbourne, 30km radius"
-    ],
+    "notes": "- Live from Melbourne, 30km radius",
     "links": [],
     "source": "WIP 10 Dec",
     "sort": 4
