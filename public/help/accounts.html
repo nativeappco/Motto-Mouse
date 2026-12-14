@@ -64,10 +64,10 @@
       <h2 id="activity" class="help-h2">Activity</h2>
       <p>Admins only. A list of who did what, newest first, grouped by day. Filter by person or by area. <strong>Load more</strong> shows older entries.</p>
       <p>It records:</p>
-      <ul><li>Sign-ups, sign-ins and sign-outs.</li><li>Lookups and stock audits.</li><li>Syncs to Shopify (real runs only, not dry runs), linking and unlinking products, and connecting Shopify.</li><li>Saving mappings and settings.</li><li>Starting, stopping and resuming backfills.</li><li>Every roadmap change: added, edited, moved and deleted.</li><li>Changes on the Users page.</li></ul>
+      <ul><li>Sign-ups, sign-ins and sign-outs.</li><li>Lookups and stock audits.</li><li>Syncs to Shopify (real runs only, not dry runs), linking and unlinking products, and connecting Shopify.</li><li>Saving mappings and settings.</li><li>Starting, stopping and resuming backfills.</li><li>Every roadmap change: added, edited, moved and deleted, and comments added or deleted.</li><li>Changes on the Users page.</li></ul>
       <p>Mouse keeps the activity log for good. Nothing is deleted automatically.</p>
       <h2 id="setting-it-up" class="help-h2">Setting it up</h2>
-      <p>Accounts use Netlify Identity on the Mouse site. In the Netlify dashboard, under <strong>Project configuration → Identity</strong>:</p>
+      <p>Accounts use Netlify Identity on the Mouse site. It has its own page in the Netlify dashboard: https://app.netlify.com/projects/motto-mouse/identity</p>
       <ol><li><strong>Enable Identity</strong>.</li><li><strong>Registration</strong>: set to <strong>Open</strong>. Mouse turns away other domains itself.</li><li><strong>Emails → Confirmation</strong>: leave confirmation on, so nobody can use an address they don't own.</li></ol>
       <p>The activity log is the <code>activity_log</code> table in Netlify Database. Who can sign up, and who is always an admin, are set in <code>netlify/lib/access.mjs</code>.</p>
 

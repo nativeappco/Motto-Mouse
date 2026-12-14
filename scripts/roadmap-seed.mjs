@@ -38,7 +38,7 @@ const rows = items.map((item, i) => {
   } catch (err) {
     throw new Error(`Item ${id}: ${err.message}`);
   }
-  return { status: "todo", owner: "", urgent: false, notes: [], links: [], source: "", area: null, ...clean, id, sort };
+  return { status: "todo", owner: "", urgent: false, notes: "", links: [], source: "", area: null, ...clean, id, sort };
 });
 
 const json = JSON.stringify(rows);
@@ -50,7 +50,7 @@ INSERT INTO roadmap_items (id, title, area, phase, status, owner, urgent, notes,
 SELECT id, title, area, phase, status, owner, urgent, notes, links, source, sort, '${SEEDED_AT}'::timestamptz
 FROM jsonb_to_recordset($seed$${json}$seed$::jsonb) AS s(
   id text, title text, area text, phase text, status text, owner text, urgent boolean,
-  notes jsonb, links jsonb, source text, sort integer
+  notes text, links jsonb, source text, sort integer
 )
 ON CONFLICT (id) DO UPDATE SET
   title = EXCLUDED.title, area = EXCLUDED.area, phase = EXCLUDED.phase, status = EXCLUDED.status,

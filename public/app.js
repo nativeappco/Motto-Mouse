@@ -93,7 +93,7 @@ async function api(path, options = {}, retried = false) {
   return data;
 }
 
-const roadmap = createRoadmap({ api, el });
+const roadmap = createRoadmap({ api, el, me: () => state.me });
 const admin = createAdmin({ api, el, me: () => state.me });
 const auth = createAuth({ onSignedIn: signedIn, onShow: () => show("login") });
 
