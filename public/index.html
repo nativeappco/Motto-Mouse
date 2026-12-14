@@ -19,17 +19,44 @@
       <span class="brand__product">Mouse</span>
     </a>
     <nav class="header-actions" id="header-actions" hidden>
-      <a class="nav-link" href="#/lookup" data-nav="lookup">Lookup</a>
-      <a class="nav-link" href="#/stock" data-nav="stock">Stock</a>
-      <a class="nav-link" href="#/roadmap" data-nav="roadmap">Roadmap</a>
-      <a class="nav-link" href="#/mapping" data-nav="mapping">Mapping</a>
-      <a class="nav-link" href="#/backfill" data-nav="backfill">Backfill</a>
-      <a class="nav-link" href="#/settings" data-nav="settings">Settings</a>
-      <a class="nav-link" href="#/users" data-nav="users" data-admin hidden>Users</a>
-      <a class="nav-link" href="#/activity" data-nav="activity" data-admin hidden>Activity</a>
-      <a class="nav-link" href="/help/" id="help-link" target="_blank" rel="noopener">Help</a>
-      <span class="header-user" id="header-user"></span>
-      <button class="link-button" id="logout-button" type="button">Sign out</button>
+      <!-- Daily pages for everyone up front; Shopify sync in one menu; set-up, tools and admin in Settings. -->
+      <div class="nav-main">
+        <a class="nav-link" href="#/lookup" data-nav="lookup">Lookup</a>
+        <a class="nav-link" href="#/stock" data-nav="stock">Stock</a>
+        <a class="nav-link" href="#/roadmap" data-nav="roadmap">Roadmap</a>
+        <details class="nav-menu" data-menu="shopify">
+          <summary class="nav-link">Shopify</summary>
+          <div class="nav-menu__panel">
+            <a class="nav-menu__item" href="#/mapping" data-nav="mapping">Field mapping<small>Which Airtable field goes where</small></a>
+            <a class="nav-menu__item" href="#/colours" data-nav="colours">Colour filter<small>Rex colour names to filter colours</small></a>
+            <a class="nav-menu__item" href="#/backfill" data-nav="backfill">Bulk jobs<small>Audit and re-sync the whole catalogue</small></a>
+          </div>
+        </details>
+      </div>
+      <div class="nav-side">
+        <a class="nav-link" href="/help/" id="help-link" target="_blank" rel="noopener">Help</a>
+        <details class="nav-menu nav-menu--end" data-menu="settings">
+          <summary class="nav-link">Settings</summary>
+          <div class="nav-menu__panel">
+            <p class="nav-menu__group">Set-up</p>
+            <a class="nav-menu__item" href="#/lookup-fields" data-nav="lookup-fields">Lookup fields</a>
+            <a class="nav-menu__item" href="#/tech-pack" data-nav="tech-pack">Tech pack prompt</a>
+            <p class="nav-menu__group">Tools</p>
+            <a class="nav-menu__item" href="#/rex" data-nav="rex">Rex explorer</a>
+            <a class="nav-menu__item" href="/help/claude.html" target="_blank" rel="noopener">Connect Claude ↗</a>
+            <p class="nav-menu__group" data-admin hidden>Admin</p>
+            <a class="nav-menu__item" href="#/users" data-nav="users" data-admin hidden>Users</a>
+            <a class="nav-menu__item" href="#/activity" data-nav="activity" data-admin hidden>Activity</a>
+          </div>
+        </details>
+        <details class="nav-menu nav-menu--end" data-menu="account">
+          <summary class="nav-link nav-link--user"><span id="header-user"></span></summary>
+          <div class="nav-menu__panel">
+            <p class="nav-menu__who"><span id="header-email"></span><small id="header-role"></small></p>
+            <button class="nav-menu__item" id="logout-button" type="button">Sign out</button>
+          </div>
+        </details>
+      </div>
     </nav>
   </header>
 
@@ -137,10 +164,13 @@
       <p class="status" id="stock-status" role="status" aria-live="polite"></p>
       <div id="stock-sizes"></div>
       <div id="stock-detail"></div>
+    </section>
 
-      <details class="rex-explorer" id="rex-explorer">
-        <summary><span class="h5">Explore Rex directly</span><span class="prompt-editor__hint">Run any read-only Retail Express endpoint and see the raw JSON</span></summary>
-        <p class="subdued">For digging past what the audit shows. Pick an endpoint, add parameters the way the <a href="https://developer.retailexpress.com.au/retail-express-api" target="_blank" rel="noopener">Rex API docs</a> write them (for example <code>plu=9166_8&amp;order_by=created_on desc</code>), and run it. Only GET endpoints are offered, so nothing can be changed from here.</p>
+    <!-- Rex explorer -->
+    <section class="page" id="rex-view" hidden>
+      <h1 class="h2">Rex explorer</h1>
+      <div class="rex-explorer" id="rex-explorer">
+        <p class="subdued">Runs any read-only Retail Express (Rex) endpoint and shows the raw JSON, for digging past what the <a href="#/stock">stock audit</a> shows. Pick an endpoint, add parameters the way the <a href="https://developer.retailexpress.com.au/retail-express-api" target="_blank" rel="noopener">Rex API docs</a> write them (for example <code>plu=9166_8&amp;order_by=created_on desc</code>), and run it. Only GET endpoints are offered, so nothing can be changed from here.</p>
         <form id="rex-form" class="rex-form">
           <label class="field">
             <span class="field__label">Endpoint</span>
@@ -163,7 +193,7 @@
           <button class="link-button" type="button" id="rex-copy">Copy JSON</button>
         </div>
         <pre class="rex-explorer__output" id="rex-output" hidden></pre>
-      </details>
+      </div>
     </section>
 
     <!-- Roadmap -->
@@ -207,26 +237,25 @@
       <button class="button button--ghost" type="button" id="activity-more" hidden>Load more</button>
     </section>
 
-    <!-- Settings -->
-    <section class="page" id="settings-view" hidden>
-      <h1 class="h2">Settings</h1>
-
-      <details class="prompt-editor" id="prompt-editor">
-        <summary><span class="h5">Tech pack PDF prompt</span><span class="prompt-editor__hint" id="prompt-hint"></span></summary>
-        <p class="subdued">The instructions Gemini follows when it reads the PDF in <span id="prompt-field">PDF BULK TECH PACK</span>. The text it returns is what the lookup shows, and what a &ldquo;Tech pack text&rdquo; mapping sends to Shopify. After a change, each tech pack is read again the next time its product is previewed for Shopify.</p>
-        <label class="visually-hidden" for="prompt-text">Tech pack PDF prompt</label>
-        <textarea id="prompt-text" rows="18" spellcheck="false" disabled></textarea>
-        <div class="settings-bar">
-          <span class="settings-bar__count" id="prompt-count"></span>
-          <div class="settings-bar__actions">
-            <button class="button button--ghost" type="button" id="prompt-reset" disabled>Reset to default</button>
-            <button class="button" type="button" id="prompt-save" disabled>Saved</button>
-          </div>
+    <!-- Tech pack prompt -->
+    <section class="page" id="tech-pack-view" hidden>
+      <div class="page-head"><h1 class="h2">Tech pack prompt</h1><span class="prompt-editor__hint" id="prompt-hint"></span></div>
+      <p class="subdued">The instructions Gemini follows when it reads the PDF in <span id="prompt-field">PDF BULK TECH PACK</span>. The text it returns is what the lookup shows, and what a &ldquo;Tech pack text&rdquo; mapping sends to Shopify. After a change, each tech pack is read again the next time its product is previewed for Shopify.</p>
+      <label class="visually-hidden" for="prompt-text">Tech pack PDF prompt</label>
+      <textarea id="prompt-text" rows="18" spellcheck="false" disabled></textarea>
+      <div class="settings-bar">
+        <span class="settings-bar__count" id="prompt-count"></span>
+        <div class="settings-bar__actions">
+          <button class="button button--ghost" type="button" id="prompt-reset" disabled>Reset to default</button>
+          <button class="button" type="button" id="prompt-save" disabled>Saved</button>
         </div>
-        <p class="status" id="prompt-status" role="status" aria-live="polite"></p>
-      </details>
+      </div>
+      <p class="status" id="prompt-status" role="status" aria-live="polite"></p>
+    </section>
 
-      <h2 class="h5 settings-heading">Lookup fields</h2>
+    <!-- Lookup fields -->
+    <section class="page" id="lookup-fields-view" hidden>
+      <h1 class="h2">Lookup fields</h1>
       <p class="subdued">Choose which Airtable fields the product lookup shows. Fields are loaded live from the <span id="settings-table">BOX #S</span> table.</p>
 
       <div class="settings-bar">
@@ -244,14 +273,14 @@
 
     <!-- Shopify mapping -->
     <section class="page" id="mapping-view" hidden>
-      <h1 class="h2">Shopify mapping</h1>
+      <h1 class="h2">Field mapping</h1>
       <p class="subdued">Choose which Shopify product, variant or metafield each Airtable field from the <span id="mapping-table">BOX #S</span> table is written to, and how existing Shopify data is treated.</p>
 
       <dl class="modes-legend">
         <div><dt>Merge</dt><dd>Add to what's in Shopify, e.g. extra tags. Text is appended. Nothing is added twice. In a JSON metafield, keys are added or updated and the rest are kept.</dd></div>
         <div><dt>Replace</dt><dd>Overwrite the Shopify value.</dd></div>
         <div><dt>New</dt><dd>Only fill the field if it's empty in Shopify.</dd></div>
-        <div><dt>Rules</dt><dd>If the Airtable field holds a value, write another value to the Shopify field you choose, e.g. if Sub-Category is Blogger, set the theme template to blogger-shirt and add the badge any-2-for-230 to Product Badges. Badges and tags are only added, never removed. Rules that write to the new subcategories also serve as the table for migrating old subcategory values on the Backfill page.</dd></div>
+        <div><dt>Rules</dt><dd>If the Airtable field holds a value, write another value to the Shopify field you choose, e.g. if Sub-Category is Blogger, set the theme template to blogger-shirt and add the badge any-2-for-230 to Product Badges. Badges and tags are only added, never removed. Rules that write to the new subcategories also serve as the table for migrating old subcategory values in Bulk jobs.</dd></div>
       </dl>
       <p class="subdued">A JSON metafield can take any number of Airtable fields: map each one to it and they are saved together as a single object, keyed by Airtable field name. Empty fields are left out.</p>
       <p class="subdued">A mapping to Tags can have a prefix, which is put in front of each tag it adds: with the prefix “ReviewGroup: ”, the value 10511 becomes the tag “ReviewGroup: 10511”.</p>
@@ -268,12 +297,18 @@
       <p class="status" id="mapping-status" role="status" aria-live="polite"></p>
       <div id="mapping-rows"></div>
       <div id="mapping-builtin"></div>
+    </section>
+
+    <!-- Colour filter -->
+    <section class="page" id="colours-view" hidden>
+      <h1 class="h2">Colour filter</h1>
+      <p class="status" id="colours-status" role="status" aria-live="polite" hidden></p>
       <div id="mapping-colours"></div>
     </section>
 
-    <!-- Backfill -->
+    <!-- Bulk jobs (the route and files keep the old name, backfill) -->
     <section class="page" id="backfill-view" hidden>
-      <h1 class="h2">Backfill</h1>
+      <h1 class="h2">Bulk jobs</h1>
       <p class="subdued">Jobs that work through the whole catalogue in the background. One runs at a time, and it keeps going if you leave this page. Jobs that write start as a dry run: check the report, then start the job again with &ldquo;Dry run&rdquo; unticked.</p>
       <p class="status" id="backfill-status" role="status" aria-live="polite"></p>
 
@@ -297,7 +332,7 @@
 
         <form class="backfill-card" id="backfill-migrate">
           <h2 class="h5">Migrate old subcategories</h2>
-          <p class="subdued">Copies the values in the old subcategory metafield into the new one, through the rules on the Mapping page that write to the new one: an old value that matches a rule's Airtable value becomes that rule's value. Values already in the new metafield are kept, and the old one isn't changed. Old values with no rule are listed in the report.</p>
+          <p class="subdued">Copies the values in the old subcategory metafield into the new one, through the rules in Field mapping that write to the new one: an old value that matches a rule's Airtable value becomes that rule's value. Values already in the new metafield are kept, and the old one isn't changed. Old values with no rule are listed in the report.</p>
           <label class="field">
             <span class="field__label">Old metafield (namespace.key; separate several with commas)</span>
             <input name="from" value="custom.sub_categories, custom.subcategories" autocomplete="off" spellcheck="false" list="backfill-metafields" required>

@@ -1,6 +1,6 @@
 # Settings
 
-Two things live here. Set them and forget them.
+The **Settings** menu in the header has two set-and-forget pages, **Lookup fields** and **Tech pack prompt**, plus the [Rex explorer](stock.md#rex-explorer), [Connect Claude](claude.md) and, for admins, [Users and Activity](accounts.md).
 
 ![Settings](images/settings.jpg)
 
@@ -8,7 +8,7 @@ Two things live here. Set them and forget them.
 
 The instructions Mouse uses to read tech pack PDFs and pull out the details. It uses the default prompt unless you change it.
 
-Click **Edit** to tweak it. Only touch it if the tech pack fields are coming through wrong.
+Edit it in the box and **Save changes**. Only touch it if the tech pack fields are coming through wrong.
 
 ## Lookup fields
 

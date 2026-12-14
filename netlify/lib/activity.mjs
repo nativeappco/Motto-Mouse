@@ -10,8 +10,8 @@ export const AREAS = {
   lookup: "Lookup",
   stock: "Stock",
   shopify: "Shopify",
-  mapping: "Mapping",
-  backfill: "Backfill",
+  mapping: "Field mapping",
+  backfill: "Bulk jobs",
   settings: "Settings",
   roadmap: "Roadmap",
 };

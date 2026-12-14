@@ -11,20 +11,21 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const DOCS = join(root, "docs");
 const OUT = join(root, "public", "help");
 
-// Nav order. README.md becomes the help center's home page.
+// Nav order, grouped as Mouse's header is: the everyday pages, the Shopify menu, the Settings menu.
+// README.md becomes the help center's home page.
 const PAGES = [
   { src: "README.md", out: "index.html", nav: "Getting started" },
-  { src: "lookup.md", out: "lookup.html" },
-  { src: "stock.md", out: "stock.html" },
-  { src: "roadmap.md", out: "roadmap.html" },
-  { src: "claude.md", out: "claude.html" },
-  { src: "mapping.md", out: "mapping.html" },
-  { src: "backfill.md", out: "backfill.html" },
-  { src: "settings.md", out: "settings.html" },
-  { src: "accounts.md", out: "accounts.html" },
+  { src: "lookup.md", out: "lookup.html", group: "Everyday" },
+  { src: "stock.md", out: "stock.html", group: "Everyday" },
+  { src: "roadmap.md", out: "roadmap.html", group: "Everyday" },
+  { src: "mapping.md", out: "mapping.html", group: "Shopify" },
+  { src: "backfill.md", out: "backfill.html", group: "Shopify" },
+  { src: "settings.md", out: "settings.html", group: "Settings" },
+  { src: "claude.md", out: "claude.html", group: "Settings" },
+  { src: "accounts.md", out: "accounts.html", group: "Settings" },
 ];
-// The app's own pages, linked from the header as in Mouse.
-const APP_PAGES = ["Lookup", "Stock", "Roadmap", "Mapping", "Backfill", "Settings"];
+// The app's everyday pages, linked from the header as in Mouse. The menus' pages are in the sidebar.
+const APP_PAGES = ["Lookup", "Stock", "Roadmap"];
 const OUT_FOR = Object.fromEntries(PAGES.map((p) => [p.src, p.out]));
 
 const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -125,7 +126,8 @@ function layout(page, pages, i) {
       const sub = current && p.toc.length
         ? `<ul class="help-nav__toc">${p.toc.map((t) => `<li><a href="#${t.id}">${t.text}</a></li>`).join("")}</ul>`
         : "";
-      return `<li><a href="${p.out}"${current ? ' aria-current="page"' : ""}>${escape(p.nav)}</a>${sub}</li>`;
+      const heading = p.group && p.group !== pages[j - 1]?.group ? `<li class="help-nav__group">${escape(p.group)}</li>\n          ` : "";
+      return `${heading}<li><a href="${p.out}"${current ? ' aria-current="page"' : ""}>${escape(p.nav)}</a>${sub}</li>`;
     })
     .join("\n          ");
   const prev = pages[i - 1];
@@ -159,6 +161,7 @@ function layout(page, pages, i) {
     </a>
     <nav class="header-actions">
       ${APP_PAGES.map((p) => `<a class="nav-link" href="/#/${p.toLowerCase()}">${p}</a>`).join("\n      ")}
+      <a class="nav-link" href="/#/lookup">Open Mouse</a>
       <a class="nav-link" href="/help/" aria-current="page">Help</a>
     </nav>
   </header>

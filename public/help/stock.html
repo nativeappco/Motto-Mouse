@@ -24,9 +24,7 @@
       <a class="nav-link" href="/#/lookup">Lookup</a>
       <a class="nav-link" href="/#/stock">Stock</a>
       <a class="nav-link" href="/#/roadmap">Roadmap</a>
-      <a class="nav-link" href="/#/mapping">Mapping</a>
-      <a class="nav-link" href="/#/backfill">Backfill</a>
-      <a class="nav-link" href="/#/settings">Settings</a>
+      <a class="nav-link" href="/#/lookup">Open Mouse</a>
       <a class="nav-link" href="/help/" aria-current="page">Help</a>
     </nav>
   </header>
@@ -36,13 +34,16 @@
       <p class="h5 help-nav__heading">Help center</p>
       <ol>
           <li><a href="index.html">Getting started</a></li>
+          <li class="help-nav__group">Everyday</li>
           <li><a href="lookup.html">Lookup</a></li>
-          <li><a href="stock.html" aria-current="page">Stock</a><ul class="help-nav__toc"><li><a href="#how-to-use-it">How to use it</a></li><li><a href="#stock-now">Stock now</a></li><li><a href="#rex-movements-by-outlet">Rex movements by outlet</a></li><li><a href="#shopify-orders">Shopify orders</a></li><li><a href="#timeline">Timeline</a></li><li><a href="#sharing-the-audit">Sharing the audit</a></li><li><a href="#explore-rex-directly">Explore Rex directly</a></li><li><a href="#what-it-needs">What it needs</a></li></ul></li>
+          <li><a href="stock.html" aria-current="page">Stock</a><ul class="help-nav__toc"><li><a href="#how-to-use-it">How to use it</a></li><li><a href="#stock-now">Stock now</a></li><li><a href="#rex-movements-by-outlet">Rex movements by outlet</a></li><li><a href="#shopify-orders">Shopify orders</a></li><li><a href="#timeline">Timeline</a></li><li><a href="#sharing-the-audit">Sharing the audit</a></li><li><a href="#rex-explorer">Rex explorer</a></li><li><a href="#what-it-needs">What it needs</a></li></ul></li>
           <li><a href="roadmap.html">Roadmap</a></li>
-          <li><a href="claude.html">Claude</a></li>
-          <li><a href="mapping.html">Mapping</a></li>
-          <li><a href="backfill.html">Backfill</a></li>
+          <li class="help-nav__group">Shopify</li>
+          <li><a href="mapping.html">Field mapping</a></li>
+          <li><a href="backfill.html">Bulk jobs</a></li>
+          <li class="help-nav__group">Settings</li>
           <li><a href="settings.html">Settings</a></li>
+          <li><a href="claude.html">Claude</a></li>
           <li><a href="accounts.html">Accounts and activity</a></li>
       </ol>
     </aside>
@@ -68,13 +69,13 @@
       <p>Use the dropdown to see one system at a time.</p>
       <h2 id="sharing-the-audit" class="help-h2">Sharing the audit</h2>
       <p><strong>Copy report</strong> puts the whole audit on the clipboard as text: stock table, outlet sums, order counts and the timeline. Paste it into Claude and ask it to find where the two systems diverge, or into an email to the warehouse. <strong>Download .md</strong> saves the same thing as a file.</p>
-      <h2 id="explore-rex-directly" class="help-h2">Explore Rex directly</h2>
-      <p>At the bottom of the page. Pick any read-only Rex endpoint, add parameters as the <a href="https://developer.retailexpress.com.au/retail-express-api" target="_blank" rel="noopener">Rex API docs</a> write them, and see the JSON. Handy ones:</p>
+      <h2 id="rex-explorer" class="help-h2">Rex explorer</h2>
+      <p>Its own page, under <strong>Settings → Rex explorer</strong>. Pick any read-only Rex endpoint, add parameters as the <a href="https://developer.retailexpress.com.au/retail-express-api" target="_blank" rel="noopener">Rex API docs</a> write them, and see the JSON. Handy ones:</p>
       <div class="help-table"><table><thead><tr><th>Endpoint</th><th>Try</th><th>Shows</th></tr></thead><tbody><tr><td><code>/products</code></td><td><code>plu=B6778</code></td><td>Every size of a box, with prices and attributes</td></tr><tr><td><code>/inventory</code></td><td><code>sku=9166_8</code></td><td>Stock per outlet</td></tr><tr><td><code>/inventorymovementlogs</code></td><td><code>plu=9166_8&amp;order_by=created_on desc</code></td><td>The movement log the audit is built from</td></tr><tr><td><code>/orders</code></td><td><code>filter_by=order_number:eq:26-00122193</code></td><td>One order's status, channel and Shopify reference</td></tr><tr><td><code>/orderitems</code></td><td><code>order_number=26-00122193</code></td><td>The lines on an order</td></tr><tr><td><code>/transfers</code></td><td><code>filter_by=id:eq:35556</code></td><td>A transfer between outlets</td></tr></tbody></table></div>
       <p>Filters follow Rex's <code>field:operator:value</code> form, for example <code>filter_by=created_on:gte:2026-07-01</code>. Operators: eq, neq, lt, lte, gt, gte, in, notin, contains, startswith, endswith, isnull, isnotnull.</p>
       <p class="notice">Rex allows 300 requests a minute and 100,000 a day across everything that uses the key. The audit uses a handful per SKU.</p>
       <h2 id="what-it-needs" class="help-h2">What it needs</h2>
-      <ul><li>A Rex API key in the <code>REX_API_KEY</code> (or <code>REX_API</code>) setting (Rex: Settings, Integrations, API Management).</li><li>Shopify scopes <code>read_inventory</code>, <code>read_locations</code>, <code>read_orders</code> and <code>read_all_orders</code> on the app version in the Dev Dashboard, then <strong>Reconnect Shopify</strong> on <a href="mapping.html">Mapping</a>. Until then the Rex half works and the page says what's missing on the Shopify half.</li><li>Optional: an <code>MCP_TOKEN</code> setting so <a href="claude.html">Claude</a> can read the same data directly.</li></ul>
+      <ul><li>A Rex API key in the <code>REX_API_KEY</code> (or <code>REX_API</code>) setting (Rex: Settings, Integrations, API Management).</li><li>Shopify scopes <code>read_inventory</code>, <code>read_locations</code>, <code>read_orders</code> and <code>read_all_orders</code> on the app version in the Dev Dashboard, then <strong>Reconnect Shopify</strong> on <a href="mapping.html">Field mapping</a>. Until then the Rex half works and the page says what's missing on the Shopify half.</li><li>Optional: an <code>MCP_TOKEN</code> setting so <a href="claude.html">Claude</a> can read the same data directly.</li></ul>
 
       <nav class="help-pager" aria-label="Previous and next page">
         <a class="help-pager__prev" href="lookup.html"><span class="h5">Previous</span>Lookup</a>

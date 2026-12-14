@@ -12,7 +12,7 @@ export function isScopeError(err) {
 }
 
 export const SCOPE_HINT =
-  "Mouse's Shopify connection can't read orders or inventory yet. Add read_orders, read_all_orders, read_inventory and read_locations to the app version in the Dev Dashboard, then reconnect Shopify from the Mapping page.";
+  "Mouse's Shopify connection can't read orders or inventory yet. Add read_orders, read_all_orders, read_inventory and read_locations to the app version in the Dev Dashboard, then reconnect Shopify from Field mapping (Shopify menu).";
 
 function adminUrl(kind, gid) {
   return `https://admin.shopify.com/store/${shopDomain().replace(".myshopify.com", "")}/${kind}/${String(gid).split("/").pop()}`;

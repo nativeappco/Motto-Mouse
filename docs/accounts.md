@@ -17,7 +17,7 @@ The link only works once. If it has expired, create the account again or use **F
 | Role | Can do |
 | --- | --- |
 | **Team** | Everything in Mouse except the three things below. Every new account starts here. |
-| **Admin** | Also edits the roadmap, and sees the **Users** and **Activity** pages. |
+| **Admin** | Also edits the roadmap, and sees the **Users** and **Activity** pages, at the bottom of the **Settings** menu. |
 
 martin@nativeappco.com is always an admin, and can't be changed or removed.
 

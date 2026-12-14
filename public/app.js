@@ -8,14 +8,28 @@ const views = {
   login: $("#login-view"),
   lookup: $("#lookup-view"),
   stock: $("#stock-view"),
-  settings: $("#settings-view"),
   mapping: $("#mapping-view"),
+  colours: $("#colours-view"),
   backfill: $("#backfill-view"),
+  "lookup-fields": $("#lookup-fields-view"),
+  "tech-pack": $("#tech-pack-view"),
+  rex: $("#rex-view"),
   roadmap: $("#roadmap-view"),
   users: $("#users-view"),
   activity: $("#activity-view"),
 };
 const ADMIN_VIEWS = ["users", "activity"];
+// Old addresses that still work: Settings was split into Lookup fields and Tech pack prompt.
+const ROUTE_ALIASES = { settings: "lookup-fields" };
+// The help article (and section) for each page.
+const HELP_FOR = {
+  colours: "mapping.html#colour-filter",
+  "lookup-fields": "settings.html#lookup-fields",
+  "tech-pack": "settings.html#tech-pack-pdf-prompt",
+  rex: "stock.html#rex-explorer",
+  users: "accounts.html#users",
+  activity: "accounts.html#activity",
+};
 const state = {
   signedIn: false,
   me: null, // { user: { email, name, role }, can: { editRoadmap, manageUsers, seeActivity } } from /api/session
@@ -38,21 +52,48 @@ const state = {
 
 // ---------- Routing ----------
 function currentRoute() {
-  const r = location.hash.replace(/^#\/?/, "").split("?")[0];
+  const raw = location.hash.replace(/^#\/?/, "").split("?")[0];
+  const r = ROUTE_ALIASES[raw] ?? raw;
   if (ADMIN_VIEWS.includes(r)) return state.me?.user.role === "admin" ? r : "lookup";
-  return ["settings", "mapping", "backfill", "stock", "roadmap"].includes(r) ? r : "lookup";
+  return r in views && r !== "login" ? r : "lookup";
 }
 
 function show(view) {
   for (const [name, el] of Object.entries(views)) el.hidden = name !== view;
   $("#header-actions").hidden = view === "login";
   // Help opens on the article for the page you're on.
-  $("#help-link").href = view === "login" ? "/help/" : ADMIN_VIEWS.includes(view) ? "/help/accounts.html" : `/help/${view}.html`;
+  $("#help-link").href = view === "login" ? "/help/" : `/help/${HELP_FOR[view] ?? `${view}.html`}`;
   for (const link of document.querySelectorAll("[data-nav]")) {
     if (link.dataset.nav === view) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
+  // A menu shows as current when the page is one of its items.
+  for (const menu of document.querySelectorAll(".nav-menu")) {
+    menu.classList.toggle("is-current", !!menu.querySelector(`[data-nav="${view}"]`));
+  }
+  closeMenus();
 }
+
+// ---------- Header menus ----------
+// <details> menus: one open at a time, closed by a click outside, Escape or picking an item.
+const menus = [...document.querySelectorAll(".nav-menu")];
+function closeMenus(except) {
+  for (const m of menus) if (m !== except) m.open = false;
+}
+for (const m of menus) {
+  m.addEventListener("toggle", () => m.open && closeMenus(m));
+  m.querySelector(".nav-menu__panel").addEventListener("click", (e) => e.target.closest("a") && closeMenus());
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".nav-menu")) closeMenus();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  const open = menus.find((m) => m.open);
+  if (!open) return;
+  open.open = false;
+  open.querySelector("summary").focus();
+});
 
 function route() {
   // A link from an Identity email pasted into an open tab: start again so it's handled.
@@ -60,10 +101,11 @@ function route() {
   if (!state.signedIn) return show("login");
   const view = currentRoute();
   show(view);
-  if (view === "settings") {
-    loadSettings();
-    loadPrompt();
-  } else if (view === "mapping") loadMapping();
+  if (view === "lookup-fields") loadSettings();
+  else if (view === "tech-pack") loadPrompt();
+  else if (view === "mapping") loadMapping();
+  else if (view === "colours") openColours();
+  else if (view === "rex") loadRex();
   else if (view === "backfill") loadBackfill();
   else if (view === "stock") openStock();
   else if (view === "roadmap") roadmap.open();
@@ -106,7 +148,8 @@ function signedIn(session) {
   state.signedIn = true;
   state.me = session;
   $("#header-user").textContent = session.user.name;
-  $("#header-user").title = session.user.email;
+  $("#header-email").textContent = session.user.email;
+  $("#header-role").textContent = session.user.role === "admin" ? "Admin" : "Team";
   for (const link of document.querySelectorAll("[data-admin]")) link.hidden = session.user.role !== "admin";
   route();
   const q = new URLSearchParams(location.hash.split("?")[1] || "").get("q");
@@ -317,7 +360,7 @@ async function lookupBatch(queries) {
     toggleAll.textContent = open ? "Collapse all" : "Expand all";
   });
   const toolbar = el("div", { class: "batch__toolbar" }, [
-    el("span", {}, [`${queries.length} values · showing fields chosen in `, el("a", { href: "#/settings" }, "Settings")]),
+    el("span", {}, [`${queries.length} values · showing fields chosen in `, el("a", { href: "#/lookup-fields" }, "Lookup fields")]),
     el("div", { class: "batch__actions" }, [previewAll, dryRunAll, updateAll, toggleAll]),
   ]);
   $("#results").replaceChildren(el("div", { class: "batch" }, [toolbar, ...items.map((i) => i.node)]));
@@ -588,7 +631,7 @@ function renderDetail(record) {
     filter,
     el("label", {}, [hideEmpty, "Hide empty fields"]),
     el("label", {}, [showAll, "Show all fields"]),
-    el("a", { href: "#/settings" }, "Choose fields"),
+    el("a", { href: "#/lookup-fields" }, "Choose fields"),
     count,
   ]);
 
@@ -904,6 +947,24 @@ async function loadMapping({ refresh = false } = {}) {
   }
 }
 
+// The Colour filter page reads the same /api/mappings answer as Field mapping.
+async function openColours() {
+  const status = $("#colours-status");
+  if (!state.mapping) {
+    status.textContent = "Loading the colour filter…";
+    status.className = "status";
+    status.hidden = false;
+    await loadMapping();
+  }
+  if (state.mapping) {
+    status.hidden = true;
+    renderColours(state.mapping.colours);
+  } else {
+    status.textContent = $("#mapping-status").textContent;
+    status.className = "status status--error";
+  }
+}
+
 function targetById(id) {
   for (const group of state.mapping.targets) {
     const t = group.fields.find((f) => f.id === id);
@@ -946,7 +1007,7 @@ function renderBuiltIn(builtIn) {
     ...(builtIn.length
       ? [
           el("h2", { class: "h5 settings-heading" }, "Built-in mappings"),
-          el("p", { class: "subdued" }, "Always sent to Shopify: the source data Product Pelican writes from (overwriting what's there), the related product group the theme links colourways by, and the colour filter. A product joins the group its style's other colourways are in (a new one only if there is none), and a product already in a group stays there. The colour filter holds the filter colours for the product's Rex colour name (see below). Each needs a product metafield definition in Shopify with the namespace, key and type shown."),
+          el("p", { class: "subdued" }, "Always sent to Shopify: the source data Product Pelican writes from (overwriting what's there), the related product group the theme links colourways by, and the colour filter. A product joins the group its style's other colourways are in (a new one only if there is none), and a product already in a group stays there. The colour filter holds the filter colours for the product's Rex colour name (see the Colour filter page). Each needs a product metafield definition in Shopify with the namespace, key and type shown."),
           el("table", { class: "sync-table builtin-table" }, [
             el("thead", {}, el("tr", {}, ["Shopify metafield", "Sent from", "Status"].map((h) => el("th", { scope: "col" }, h)))),
             el("tbody", {}, builtIn.map((b) =>
@@ -986,14 +1047,13 @@ function renderColours(colours) {
     }
   });
   box.replaceChildren(...[
-    el("h2", { class: "h5 settings-heading" }, "Colour filter"),
     el("p", { class: "subdued" }, `Colour [filter] is filled from the product's REX Col Name (or COLOURWAY): the ${colours.names} Rex colour names on Motto's colour sheet get the sheet's filter colours, and any other name is read word by word (PLUM STRIPE is Purple and Stripe). Mouse writes only these ${colours.filters.length} colours, and writes the full list each time, so a product's filter colours are always those for its colourway. A name Mouse can't read is left as it is, and the sync preview says so.`),
     el("p", {}, [el("strong", {}, "Filter colours: "), colours.filters.map((f) => f.label).join(", ")]),
     missing.length ? el("p", { class: "notice" }, `Not in Shopify's Color list yet, so they can't be written: ${missing.map((f) => f.label).join(", ")}. Add them as entries of the Color metaobject in Shopify (Content → Metaobjects → Color).`) : null,
     colours.extras.length
       ? el("p", { class: "subdued" }, [
           el("strong", {}, "Also in Shopify's Color list, never written by Mouse: "),
-          `${colours.extras.map((x) => x.label).join(", ")}. Re-sync Colour [filter] on the Backfill page to replace them on every product with a box, then delete them in Shopify (Content → Metaobjects → Color) so staff can't pick them.`,
+          `${colours.extras.map((x) => x.label).join(", ")}. Re-sync Colour [filter] in Bulk jobs to replace them on every product with a box, then delete them in Shopify (Content → Metaobjects → Color) so staff can't pick them.`,
         ])
       : null,
     form,
@@ -1665,7 +1725,7 @@ function shopifyPanel(record, { autoLoad = true, onState = () => {} } = {}) {
         ])
       );
       if (data.mappingCount === 0) {
-        parts.push(el("p", { class: "status" }, ["No field mappings are saved yet. Set them up in ", el("a", { href: "#/mapping" }, "Mapping"), "."]));
+        parts.push(el("p", { class: "status" }, ["No field mappings are saved yet. Set them up in ", el("a", { href: "#/mapping" }, "Field mapping"), "."]));
       } else if (preview) {
         const go = el("button", { class: "button button--small", type: "button" }, "Update Shopify");
         const dry = el("button", { class: "button button--ghost button--small", type: "button" }, "Dry run");
@@ -2065,8 +2125,8 @@ function downloadButton(label, text, filename) {
 }
 
 // ---------- Rex explorer ----------
-$("#rex-explorer").addEventListener("toggle", async (e) => {
-  if (!e.currentTarget.open || state.rexEndpoints) return;
+async function loadRex() {
+  if (state.rexEndpoints) return;
   try {
     const data = await api("/api/rex");
     state.rexEndpoints = data.endpoints;
@@ -2078,7 +2138,7 @@ $("#rex-explorer").addEventListener("toggle", async (e) => {
     $("#rex-status").textContent = error.message;
     $("#rex-status").classList.add("status--error");
   }
-});
+}
 
 $("#rex-path").addEventListener("change", showRexParams);
 

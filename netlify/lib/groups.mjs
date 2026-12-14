@@ -103,7 +103,7 @@ export function indexEntry(node) {
 export async function findGroup(keyText) {
   const key = groupKey(keyText);
   const index = await loadIndex();
-  if (!index) return { error: "Run the audit on the Backfill page first, so Mouse knows Motto's existing groups" };
+  if (!index) return { error: "Run the audit in Bulk jobs (Shopify menu) first, so Mouse knows Motto's existing groups" };
   if (index.groups[key]) return { group: index.groups[key], from: "index" };
   const name = groupName(keyText);
   const handle = groupHandle(name);

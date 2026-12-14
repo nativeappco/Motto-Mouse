@@ -46,9 +46,9 @@ Use the dropdown to see one system at a time.
 
 **Copy report** puts the whole audit on the clipboard as text: stock table, outlet sums, order counts and the timeline. Paste it into Claude and ask it to find where the two systems diverge, or into an email to the warehouse. **Download .md** saves the same thing as a file.
 
-## Explore Rex directly
+## Rex explorer
 
-At the bottom of the page. Pick any read-only Rex endpoint, add parameters as the [Rex API docs](https://developer.retailexpress.com.au/retail-express-api) write them, and see the JSON. Handy ones:
+Its own page, under **Settings → Rex explorer**. Pick any read-only Rex endpoint, add parameters as the [Rex API docs](https://developer.retailexpress.com.au/retail-express-api) write them, and see the JSON. Handy ones:
 
 | Endpoint | Try | Shows |
 | --- | --- | --- |
@@ -66,5 +66,5 @@ Filters follow Rex's `field:operator:value` form, for example `filter_by=created
 ## What it needs
 
 - A Rex API key in the `REX_API_KEY` (or `REX_API`) setting (Rex: Settings, Integrations, API Management).
-- Shopify scopes `read_inventory`, `read_locations`, `read_orders` and `read_all_orders` on the app version in the Dev Dashboard, then **Reconnect Shopify** on [Mapping](mapping.md). Until then the Rex half works and the page says what's missing on the Shopify half.
+- Shopify scopes `read_inventory`, `read_locations`, `read_orders` and `read_all_orders` on the app version in the Dev Dashboard, then **Reconnect Shopify** on [Field mapping](mapping.md). Until then the Rex half works and the page says what's missing on the Shopify half.
 - Optional: an `MCP_TOKEN` setting so [Claude](claude.md) can read the same data directly.
