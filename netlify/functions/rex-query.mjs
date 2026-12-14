@@ -1,3 +1,4 @@
+import { logActivity } from "../lib/activity.mjs";
 // Rex explorer: run any read-only (GET) Retail Express endpoint from the Stock page and see the JSON.
 //   GET /api/rex                              the endpoints that can be called, with their parameters
 //   GET /api/rex?path=/products&query=plu=9166_8&page_size=5
@@ -7,7 +8,7 @@ import { REX_ENDPOINTS } from "../lib/rex-endpoints.mjs";
 import { RexQueryError, rexQuery } from "../lib/rex-query.mjs";
 
 export default async (req) => {
-  const session = getSession(req);
+  const session = await getSession(req);
   if (!session) return json({ error: "Not signed in" }, 401);
   if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
 
@@ -23,6 +24,8 @@ export default async (req) => {
       pageNumber: url.searchParams.get("page_number"),
     });
     console.log(`[rex] ${session.u} GET ${path} ${new URLSearchParams(result.params)} ${result.ms}ms`);
+    const query = String(new URLSearchParams(result.params));
+    await logActivity(session, { area: "stock", action: "rex-query", subject: path, summary: `Ran a Rex query: ${path}${query ? `?${query}` : ""}` });
     return json(result);
   } catch (err) {
     if (err instanceof RexQueryError) return json({ error: err.message }, err.status);

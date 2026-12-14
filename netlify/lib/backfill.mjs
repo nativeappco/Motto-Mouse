@@ -1,3 +1,4 @@
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { BOX_TABLE_ID, getSchema, listRecordsPage } from "./airtable.mjs";
 import { BUILTINS, builtinTarget } from "./builtin-mappings.mjs";
@@ -32,7 +33,7 @@ export async function listJobs() {
   const jobs = await Promise.all(blobs.map((b) => store().get(b.key, { type: "json" })));
   return jobs
     .filter(Boolean)
-    .map(({ state, report, ...job }) => ({ ...job, counts: report?.counts ?? {} }))
+    .map(({ state, report, key, ...job }) => ({ ...job, counts: report?.counts ?? {} }))
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
 
@@ -433,15 +434,29 @@ async function migrateStep(job, deadline) {
 }
 
 // ---------- Running ----------
-// Hands the job to the background function (functions/backfill-background.mjs), signed in as the user whose
-// request this is.
+// Hands the job to the background function (functions/backfill-background.mjs). A slice hands on to the next one
+// long after the user's sign-in token has run out (it lasts an hour), so each job carries its own random key,
+// kept only in Blobs and never sent to the browser. The background function takes a signed-in user or that key.
+const RUN_KEY_HEADER = "x-mouse-run-key";
+
 export async function startRun(req, job) {
+  if (!job.key) {
+    job.key = randomBytes(32).toString("hex");
+    await saveJob(job);
+  }
   const res = await fetch(new URL("/api/backfill/run", req.url), {
     method: "POST",
-    headers: { "Content-Type": "application/json", cookie: req.headers.get("cookie") ?? "" },
+    headers: { "Content-Type": "application/json", cookie: req.headers.get("cookie") ?? "", [RUN_KEY_HEADER]: job.key },
     body: JSON.stringify({ id: job.id, run: job.run }),
   });
   if (!res.ok) throw new Error(`Could not start the background job (${res.status})`);
+}
+
+/** True when the request carries this job's run key (see startRun). */
+export function hasRunKey(req, job) {
+  const given = Buffer.from(req.headers.get(RUN_KEY_HEADER) ?? "");
+  const want = Buffer.from(job?.key ?? "");
+  return want.length > 0 && given.length === want.length && timingSafeEqual(given, want);
 }
 
 const STEPS = { audit: auditStep, group: groupStep, "subcategory-migrate": migrateStep };

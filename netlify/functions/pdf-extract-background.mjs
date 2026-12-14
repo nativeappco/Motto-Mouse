@@ -6,7 +6,7 @@ import { loadPdfExtractJob, savePdfExtractJob } from "../lib/pdf-extract-jobs.mj
 import { loadExtractPrompt, saveExtractResult } from "../lib/pdf-extract-store.mjs";
 
 export default async (req) => {
-  const session = getSession(req);
+  const session = await getSession(req);
   if (!session || req.method !== "POST") return;
 
   const { jobId } = await req.json().catch(() => ({}));

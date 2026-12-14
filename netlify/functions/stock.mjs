@@ -1,3 +1,4 @@
+import { logActivity } from "../lib/activity.mjs";
 // Stock audit API.
 //   GET /api/stock?q=9166_        every Rex product (size) matching a SKU, style code, box number or barcode
 //   GET /api/stock?sku=9166_8     one SKU's stock and history in Rex and Shopify, merged into a timeline
@@ -6,7 +7,7 @@ import { TERM, audit } from "../lib/audit.mjs";
 import { RexNotConfigured, findProducts } from "../lib/rex.mjs";
 
 export default async (req) => {
-  const session = getSession(req);
+  const session = await getSession(req);
   if (!session) return json({ error: "Not signed in" }, 401);
   if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
 
@@ -18,9 +19,14 @@ export default async (req) => {
   if (!TERM.test(term)) return json({ error: "Use letters, numbers, spaces, _ - # / . only" }, 400);
 
   try {
-    if (sku) return json(await audit(sku.toUpperCase()));
+    if (sku) {
+      const result = await audit(sku.toUpperCase());
+      await logActivity(session, { area: "stock", action: "audit", subject: sku.toUpperCase(), summary: `Audited stock for ${sku.toUpperCase()}` });
+      return json(result);
+    }
     const products = await findProducts(q.toUpperCase().replace(/^#/, ""));
     console.log(`[stock] q="${q}" products=${products.length}`);
+    await logActivity(session, { area: "stock", action: "search", subject: q.toUpperCase(), summary: `Searched stock for ${q.toUpperCase()} (${products.length} found)` });
     return json({ query: q.toUpperCase(), products });
   } catch (err) {
     if (err instanceof RexNotConfigured) return json({ error: err.message }, 503);

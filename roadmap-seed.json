@@ -1,0 +1,698 @@
+[
+  {
+    "id": "m01",
+    "title": "Manual merchandising overridden",
+    "area": "Merchandising",
+    "phase": "before_christmas",
+    "status": "doing",
+    "owner": "Martin",
+    "urgent": true,
+    "notes": [
+      "Collections lost their manual sort on 11 Dec, sale and final sale items jumped to the top",
+      "Old Overdose merchandising app has a rule on that collection ranking by final sale and sale tags",
+      "3,947 of 7,553 products bulk updated that day, 666 of 1,144 final sale products touched",
+      "Most collections switched to New arrivals sort as a stopgap",
+      "Next: remove the old app, rebuild the rules in Pelican merchandising"
+    ],
+    "links": [
+      {
+        "label": "Merchandising tool rules (Shopify admin)",
+        "url": "https://admin.shopify.com/store/motto-au/content/metaobjects/entries/merchandising_tool/173443121451"
+      }
+    ],
+    "source": "Slack, 11 Dec",
+    "sort": 1
+  },
+  {
+    "id": "m02",
+    "title": "Shopify backup advice (Talon)",
+    "area": "Advice",
+    "phase": "before_christmas",
+    "status": "doing",
+    "owner": "Martin",
+    "urgent": true,
+    "notes": [
+      "Doc drafted 13 Dec, reply to Motto still to go",
+      "Recommendation on whether a backup app is worth it",
+      "How it sits next to cybersecurity insurance"
+    ],
+    "links": [
+      {
+        "label": "Shopify backups and security doc",
+        "url": "https://claude.ai/artifact/3MeqWNtHMcTkAzUB4rKqae"
+      }
+    ],
+    "source": "Message, weekend",
+    "sort": 2
+  },
+  {
+    "id": "m03",
+    "title": "Alt text job not filling all images",
+    "area": "Pelican",
+    "phase": "before_christmas",
+    "status": "doing",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Product screen shows missing alt text even though the job queue is empty",
+      "Run a bulk job to clear the backlog",
+      "Main image per product is enough if limits are tight, but limits can be raised"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 3
+  },
+  {
+    "id": "m04",
+    "title": "Description job only runs on products with an image",
+    "area": "Pelican",
+    "phase": "before_christmas",
+    "status": "doing",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Late shoots mean products land before photos",
+      "Manual run still available from the product screen"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 4
+  },
+  {
+    "id": "m05",
+    "title": "Mouse only loads data after pressing every regenerate",
+    "area": "Mouse",
+    "phase": "before_christmas",
+    "status": "waiting",
+    "owner": "Lizzie",
+    "urgent": false,
+    "notes": [
+      "Lizzie to show it on her next Monday run"
+    ],
+    "links": [
+      {
+        "label": "Mouse",
+        "url": "https://motto-mouse.netlify.app"
+      }
+    ],
+    "source": "WIP 10 Dec",
+    "sort": 5
+  },
+  {
+    "id": "m06",
+    "title": "Subcategories backfill to the new field",
+    "area": "Mouse",
+    "phase": "before_christmas",
+    "status": "doing",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Move to custom.subcategories (preset choices)",
+      "Fill the gap from when they weren't applied",
+      "Strip old free-text values that no longer belong",
+      "Confirm Mouse is applying them to new products"
+    ],
+    "links": [
+      {
+        "label": "Mouse",
+        "url": "https://motto-mouse.netlify.app"
+      },
+      {
+        "label": "Mouse updates 20-30 Nov",
+        "url": "https://claude.ai/artifact/C6chhFwpxmHvxpCoWxSzYC"
+      }
+    ],
+    "source": "WIP 10 Dec",
+    "sort": 6
+  },
+  {
+    "id": "m07",
+    "title": "Related product group backfill for older colourways",
+    "area": "Mouse",
+    "phase": "before_christmas",
+    "status": "doing",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Group older products by master product title so new colourways link automatically",
+      "Review group tags are messy",
+      "Script: 100 sample suggestions first, then bulk overnight",
+      "Lizzie may backfill some from Airtable first"
+    ],
+    "links": [
+      {
+        "label": "Mouse",
+        "url": "https://motto-mouse.netlify.app"
+      }
+    ],
+    "source": "WIP 10 Dec",
+    "sort": 7
+  },
+  {
+    "id": "m08",
+    "title": "Complete the look and merchandising walkthrough videos",
+    "area": "Pelican",
+    "phase": "before_christmas",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "How to add looks to the theme blocks",
+      "How merchandising publishes to live collections",
+      "For Liv, who gets about a week to practise"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 8
+  },
+  {
+    "id": "m09",
+    "title": "Blogger product FAQs",
+    "area": "Content and GEO",
+    "phase": "before_christmas",
+    "status": "doing",
+    "owner": "Lizzie",
+    "urgent": false,
+    "notes": [
+      "10 FAQs per product, bloggers first as the test group",
+      "Lizzie reworking the FAQ prompt on fabric claims (polyester)",
+      "Feeds the ChatGPT ads test this week"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec, Slack",
+    "sort": 9
+  },
+  {
+    "id": "m10",
+    "title": "Product page redesign",
+    "area": "Product page",
+    "phase": "before_christmas",
+    "status": "doing",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Prototype shared, team feedback first, then build on staging",
+      "Image layout: slider on mobile, grid or editorial on desktop",
+      "One template, sections hide when they have no content",
+      "Make it a set, style it your way (Pelican), image hotspots, FAQs",
+      "How it fits held back until the data is there"
+    ],
+    "links": [
+      {
+        "label": "PDP concept",
+        "url": "https://claude.ai/artifact/J7cRjPggsCDdoA2cGdz1nj"
+      },
+      {
+        "label": "Theme review and recommendations",
+        "url": "https://claude.ai/artifact/SPuoUac136bmaD3NzATYoi"
+      }
+    ],
+    "source": "WIP 10 Dec",
+    "sort": 10
+  },
+  {
+    "id": "m11",
+    "title": "Saved size",
+    "area": "Product page",
+    "phase": "before_christmas",
+    "status": "doing",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Auto-select size from past orders or account",
+      "Prompt to save a size the first time one is picked",
+      "Quick shop hover picks the saved size",
+      "Fallback for products in a different size range",
+      "Collection page filter later"
+    ],
+    "links": [
+      {
+        "label": "PDP concept",
+        "url": "https://claude.ai/artifact/J7cRjPggsCDdoA2cGdz1nj"
+      }
+    ],
+    "source": "WIP 10 Dec",
+    "sort": 11
+  },
+  {
+    "id": "m12",
+    "title": "Virtual try-on (DressX)",
+    "area": "Product page",
+    "phase": "before_christmas",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Three-month free trial already running, so get it on now"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 12
+  },
+  {
+    "id": "m13",
+    "title": "A/B testing with Shopify Rollouts",
+    "area": "Site",
+    "phase": "before_christmas",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Set up with the new product page",
+      "Pick the first tests together"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 13
+  },
+  {
+    "id": "m14",
+    "title": "Gift box cart icon",
+    "area": "Site",
+    "phase": "before_christmas",
+    "status": "waiting",
+    "owner": "Motto",
+    "urgent": false,
+    "notes": [
+      "Options delivered, Motto to pick one"
+    ],
+    "links": [
+      {
+        "label": "Christmas header icons",
+        "url": "https://claude.ai/artifact/1fnDZDPD4QQEJzLW7aNyfK"
+      }
+    ],
+    "source": "WIP 10 Dec",
+    "sort": 14
+  },
+  {
+    "id": "m15",
+    "title": "GEO cornerstone pages",
+    "area": "Content and GEO",
+    "phase": "extra_day",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Our story, Our fabrics, Personal styling, Body and fit guidance",
+      "Live in the footer",
+      "Lots of text, so needs page and sub-page structure, not one wall",
+      "Mock-up from Motto's Claude artifact",
+      "Quick build vs simpler short-term option"
+    ],
+    "links": [
+      {
+        "label": "Cornerstone pages mock-up (Motto)",
+        "url": "https://claude.ai/artifact/SvsKAQeVqsDgcs6T24RJ3f?sk=dU3L57GZQ9Snt0loIPmygw#artboard-cf50672486fa"
+      }
+    ],
+    "source": "Message, weekend",
+    "sort": 1
+  },
+  {
+    "id": "m16",
+    "title": "Collection FAQs from the cornerstone docs",
+    "area": "Content and GEO",
+    "phase": "extra_day",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Feed the docs into the Pelican collection FAQ prompts",
+      "Pain points from the hero and bestseller doc too"
+    ],
+    "links": [],
+    "source": "Message, weekend",
+    "sort": 2
+  },
+  {
+    "id": "m17",
+    "title": "Native Shopify blog setup",
+    "area": "Content and GEO",
+    "phase": "extra_day",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Blog article template, rewritten later for Substack",
+      "Keep effort low for Martin and Britt"
+    ],
+    "links": [],
+    "source": "Message, weekend",
+    "sort": 3
+  },
+  {
+    "id": "m18",
+    "title": "Collection banner metafield",
+    "area": "Site",
+    "phase": "extra_day",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Drop a banner into a collection without theme edits"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 4
+  },
+  {
+    "id": "m19",
+    "title": "Product stitching vs Mouse related products",
+    "area": "Pelican",
+    "phase": "january",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Mouse now sets related product groups",
+      "Turn off the Pelican rule once swatch blocks no longer use it",
+      "Tidy duplicate badge rules while there"
+    ],
+    "links": [
+      {
+        "label": "Motto theme audit",
+        "url": "https://claude.ai/artifact/KUyXr4LzufsjoZgVvYwqAK"
+      }
+    ],
+    "source": "WIP 10 Dec",
+    "sort": 1
+  },
+  {
+    "id": "m20",
+    "title": "New product check for older matching products",
+    "area": "Mouse",
+    "phase": "january",
+    "status": "todo",
+    "owner": "Lizzie",
+    "urgent": false,
+    "notes": [
+      "On upload, check older colourways are in the same group",
+      "Mouse or the upload checklist"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 2
+  },
+  {
+    "id": "m21",
+    "title": "Campaign theme rules",
+    "area": "Site",
+    "phase": "january",
+    "status": "waiting",
+    "owner": "Lizzie",
+    "urgent": false,
+    "notes": [
+      "Staging and production only, live theme backed up on each deploy",
+      "Campaign themes copied from production, never staging",
+      "Lizzie to set the rules for key moments"
+    ],
+    "links": [
+      {
+        "label": "Theme guide: live, staging and content edits",
+        "url": "https://claude.ai/artifact/Xsg5Q4f89yYBj23s8A2Mj1"
+      }
+    ],
+    "source": "WIP 10 Dec",
+    "sort": 3
+  },
+  {
+    "id": "m22",
+    "title": "Notify me on collection pages",
+    "area": "Site",
+    "phase": "january",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Fit in around the product page if possible"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 4
+  },
+  {
+    "id": "m23",
+    "title": "Search",
+    "area": "Site",
+    "phase": "later",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Relevance first",
+      "Popular searches, rotating prompts, trending",
+      "Mobile needs the most work"
+    ],
+    "links": [
+      {
+        "label": "PDP concept (search ideas)",
+        "url": "https://claude.ai/artifact/J7cRjPggsCDdoA2cGdz1nj"
+      }
+    ],
+    "source": "WIP 10 Dec",
+    "sort": 1
+  },
+  {
+    "id": "m24",
+    "title": "Product badges across the journey",
+    "area": "Site",
+    "phase": "later",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Badges in search, quick shop and collections",
+      "Back in stock badge"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 2
+  },
+  {
+    "id": "m25",
+    "title": "Sizing and fit landing page",
+    "area": "Content and GEO",
+    "phase": "later",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Overlaps with Body and fit guidance"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 3
+  },
+  {
+    "id": "m26",
+    "title": "Fabric quality on the product page",
+    "area": "Product page",
+    "phase": "later",
+    "status": "waiting",
+    "owner": "Motto",
+    "urgent": false,
+    "notes": [
+      "Needs content first"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 4
+  },
+  {
+    "id": "m27",
+    "title": "Live Me Up replays page",
+    "area": "Site",
+    "phase": "later",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Past lives with shop the look",
+      "Option: a photo per live through Pelican looks"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 5
+  },
+  {
+    "id": "m28",
+    "title": "Homepage and animated hero banners",
+    "area": "Site",
+    "phase": "later",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Campaign hero slides",
+      "Lizzie to send examples"
+    ],
+    "links": [
+      {
+        "label": "PDP concept (homepage)",
+        "url": "https://claude.ai/artifact/J7cRjPggsCDdoA2cGdz1nj"
+      },
+      {
+        "label": "Christmas animated logos",
+        "url": "https://claude.ai/artifact/QaZVWJQHGoCKM6e7AQZE57"
+      }
+    ],
+    "source": "WIP 10 Dec",
+    "sort": 6
+  },
+  {
+    "id": "m38",
+    "title": "Brand creative",
+    "area": "Site",
+    "phase": "later",
+    "status": "doing",
+    "owner": "Motto",
+    "urgent": false,
+    "notes": [
+      "Britt leading, more real and editorial",
+      "AI-made dynamic content, animated hero banners"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 7
+  },
+  {
+    "id": "m29",
+    "title": "Shop the looks index page",
+    "area": "Site",
+    "phase": "later",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Built in the prototype, pulls live Pelican looks"
+    ],
+    "links": [
+      {
+        "label": "PDP concept (shop the looks)",
+        "url": "https://claude.ai/artifact/J7cRjPggsCDdoA2cGdz1nj"
+      }
+    ],
+    "source": "WIP 10 Dec",
+    "sort": 8
+  },
+  {
+    "id": "m30",
+    "title": "Hero piece pages, close-ups and 360 video",
+    "area": "Product page",
+    "phase": "later",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Same product template, sections appear when content exists"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 9
+  },
+  {
+    "id": "m31",
+    "title": "Colour swatches, cross-sell and upsell",
+    "area": "Site",
+    "phase": "later",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Chat with Unicorn Cart (Sylvie)"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 10
+  },
+  {
+    "id": "m32",
+    "title": "Pre-order",
+    "area": "Site",
+    "phase": "later",
+    "status": "waiting",
+    "owner": "Motto",
+    "urgent": false,
+    "notes": [
+      "Map the journey and what Rex can do first"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 11
+  },
+  {
+    "id": "m33",
+    "title": "Navigation",
+    "area": "Site",
+    "phase": "later",
+    "status": "todo",
+    "owner": "Martin",
+    "urgent": false,
+    "notes": [
+      "Ideas in the prototype"
+    ],
+    "links": [
+      {
+        "label": "PDP concept (navigation)",
+        "url": "https://claude.ai/artifact/J7cRjPggsCDdoA2cGdz1nj"
+      }
+    ],
+    "source": "WIP 10 Dec",
+    "sort": 12
+  },
+  {
+    "id": "m34",
+    "title": "Fit guide tool (MagFits)",
+    "area": "Product page",
+    "phase": "parked",
+    "status": "todo",
+    "owner": "Motto",
+    "urgent": false,
+    "notes": [],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 1
+  },
+  {
+    "id": "m35",
+    "title": "Personalisation",
+    "area": "Site",
+    "phase": "parked",
+    "status": "todo",
+    "owner": "Motto",
+    "urgent": false,
+    "notes": [],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 2
+  },
+  {
+    "id": "m36",
+    "title": "Social content",
+    "area": "Content and GEO",
+    "phase": "parked",
+    "status": "todo",
+    "owner": "Motto",
+    "urgent": false,
+    "notes": [],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 3
+  },
+  {
+    "id": "m37",
+    "title": "Same day delivery",
+    "area": "Site",
+    "phase": "parked",
+    "status": "done",
+    "owner": "Motto",
+    "urgent": false,
+    "notes": [
+      "Live from Melbourne, 30km radius"
+    ],
+    "links": [],
+    "source": "WIP 10 Dec",
+    "sort": 4
+  }
+]
