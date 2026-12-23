@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
-import { measurementLines } from "./measurements.mjs";
+import { garmentMeasurements, measurementLines } from "./measurements.mjs";
 
 export const MAX_PDF_BYTES = 15 * 1024 * 1024;
 
 // `field` is the Airtable field whose PDF is read when the extract is mapped to Shopify.
 // `prompt` is the default; the one in use can be edited in Settings (see pdf-extract-store.mjs).
 // `sections` are the "##" headings the prompt asks for. Each can be mapped to Shopify by itself, so a
-// metafield holds only the part it's for; `format` reworks a section's text before it's sent.
+// metafield holds only the part it's for; `format` reworks a section's text before it's sent. Where `format` finds
+// nothing to rework, the text is sent as it was read, unless `strict` (its value has to be what `format` makes).
+// Two sections can read the same heading: "measurements" as text lines, "garment" as numbers for the theme.
 export const EXTRACTS = {
   "tech-pack": {
     label: "Tech pack",
@@ -17,6 +19,7 @@ export const EXTRACTS = {
       { id: "bom", heading: "Bill of materials", label: "BOM" },
       { id: "care", heading: "Care label" },
       { id: "measurements", heading: "Measurements", format: measurementLines },
+      { id: "garment", heading: "Measurements", label: "Garment measurements", format: garmentMeasurements, strict: true },
     ],
     prompt: `This PDF is a garment tech pack. Extract five things from it: its design details, the construction a customer would notice, its bill of materials, its care label and its graded measurements. Ignore everything else in the document.
 
@@ -93,8 +96,10 @@ export function sourceText(source, markdown) {
     return { value: null, reason: `The ${source.label.toLowerCase()} text has no “${section.heading}” section. Reset its prompt in Settings to get one` };
   }
   if (!body || /^_?not found in this pdf\.?_?$/i.test(body)) return { value: null, reason: `The ${source.label.toLowerCase()} has no ${what}` };
+  const formatted = section.format?.(body) ?? null;
+  if (formatted == null && section.strict) return { value: null, reason: `The ${source.label.toLowerCase()}'s measurements have no size table with 2 or more measurements Mouse knows` };
   // When there's nothing to rework (no table, say), the text goes as it was read rather than being lost.
-  return { value: section.format?.(body) ?? body };
+  return { value: formatted ?? body };
 }
 
 // The first PDF in an attachment field's value, which is the one an extract reads.

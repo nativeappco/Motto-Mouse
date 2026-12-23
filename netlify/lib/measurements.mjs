@@ -92,3 +92,146 @@ export function measurementLines(markdown) {
   // Several tables (one per garment piece, say) keep their headings so the lines can be told apart.
   return blocks.map((b) => [...(blocks.length > 1 && b.heading ? [`${b.heading}:`] : []), ...b.lines].join("\n")).join("\n\n");
 }
+
+// ---------- Garment measurements (mmm.garment_measurements) ----------
+// The same spec table as numbers the theme can lay out: one row per measurement a shopper uses, with a value
+// for every size, so the product page can show the measurements of whichever size is picked. Shape:
+//   { unit: "cm", base_size: "8", source: "techpack", sizes: ["8", "10", …],
+//     rows: [{ key: "bust", label: "Bust", values: [94, 99, …] }, …] }
+// Rows come in the order the product page's fit card wants for the kind of garment (it shows the first 4).
+// The kind is worked out from the points of measure themselves: a rise or inside leg means pants, a bust and
+// a hip a dress, a bust a top, a waist and hip without a bust a skirt.
+
+export const GARMENT_LABELS = {
+  bust: "Bust",
+  waist: "Waist",
+  hip: "Hip",
+  shoulder: "Shoulder",
+  front_length: "Front length",
+  back_length: "Back length",
+  sleeve: "Sleeve",
+  hem: "Hem",
+  bicep: "Bicep",
+  inleg: "Inside leg",
+  front_rise: "Front rise",
+  back_rise: "Back rise",
+  length: "Length",
+  thigh: "Thigh",
+  leg_opening: "Leg opening",
+  waist_stretched: "Waist, stretched",
+};
+
+const GARMENT_ORDER = {
+  top: ["bust", "shoulder", "front_length", "sleeve", "back_length", "waist", "hem", "bicep"],
+  pant: ["waist", "hip", "inleg", "front_rise", "length", "thigh", "leg_opening", "back_rise", "waist_stretched"],
+  skirt: ["waist", "hip", "length", "hem", "waist_stretched"],
+  dress: ["bust", "waist", "hip", "front_length", "shoulder", "sleeve", "back_length", "hem"],
+};
+
+// Point of measure (as printed, upper case) -> key. Within a key, an earlier pattern is the better match, so
+// "WAIST CIRCUMFERENCE - RELAXED" wins over a plain "WAIST CIRCUMFERENCE" on the same sheet.
+// Built from the points of measure on Motto's tech packs (Dec 2026).
+const POM = {
+  bust: [/^BUST CIRCUMFERENCE AT UNDERARM$/, /^BUST CIRCUMFERENCE( AT UNDERARM)?$/, /^BUST CIRCUMFERENCE AT UNDERARM,/],
+  waist: [
+    /^WAIST CIRCUMFERENCE - RELAXED$/,
+    /^WAIST CIRCUMFERENCE - ELASTIC RELAXED$/,
+    /^WAIST - ELASTIC RELAXED$/,
+    /^WAIST CIRCUMFERENCE,? \d+ ?CM (DOWN )?(BELOW|FROM) UNDERARM$/,
+    /^WAIST CIRCUMFERENCE$/,
+  ],
+  waist_stretched: [/^WAIST CIRCUMFERENCE - MAXIMUM STRETCH$/, /^WAIST MUST STRETCH UP TO THIS MEASUREMENT$/],
+  hip: [/^HIP CIRCUMFERENCE/],
+  shoulder: [/^BACK SHOULDER WIDTH$/, /^SHOULDER WIDTH$/, /^BACK SHOULDER WIDTH/],
+  front_length: [
+    /^HPS TO FRONT HEM( LENGTH)?$/,
+    /^HPS NECK TO FRONT HEM$/,
+    /^BASE OF FRONT STRAP TO FRONT HEM$/,
+    /^(TOP )?FRONT NECK TO HEM/,
+    /^CENTRE FRONT LENGTH$/,
+    /^CENTRE FRONT (NECK )?TO HEM/,
+  ],
+  back_length: [/^CENTRE BACK NECK TO HEM( LENGTH)?$/, /^HPS TO BACK HEM( LENGTH)?$/, /^HPS NECK TO BACK HEM$/, /^(TOP )?CENTRE BACK (NECK )?TO HEM/],
+  sleeve: [/^SLEEVE LENGTH,? INCLUDING CUFF$/, /^SLEEVE LENGTH$/, /^SLEEVE LENGTH,? (FROM )?HPS( TO HEM)?$/],
+  hem: [/^HEM CIRCUMFERENCE$/, /^HEM CIRCUMFERENCE,? (AT )?BOTTOM OF SIDE SEAMS?( ACROSS)?$/, /^HEM CIRCUMFERENCE, STRAIGHT ACROSS$/],
+  bicep: [/^BICEP WIDTH AT UNDERARM$/, /^SLEEVE GIRTH AT UNDERARM$/],
+  inleg: [/^INLEG LENGTH$/],
+  front_rise: [/^FRONT RISE,? INC(LUDING|\.) WAISTBAND$/, /^FRONT RISE/],
+  back_rise: [/^BACK RISE,? INC(LUDING|\.) WAISTBAND$/, /^BACK RISE/],
+  length: [/^OUTLEG LENGTH/, /^CENTRE FRONT LENGTH( INCLUDING WAISTBAND)?$/, /^SIDE SEAM LENGTH$/],
+  thigh: [/^THIGH CIRCUMFERENCE/],
+  leg_opening: [/^LEG OPENING CIRCUMFERENCE/],
+};
+
+// Lining and one-side measurements aren't the garment a shopper wears.
+const NOT_GARMENT = /\b(LINING|LEFT|RIGHT)\b/;
+
+const tidy = (n) => Math.round(n * 10) / 10;
+
+function kindOf(keys) {
+  if (keys.has("inleg") || keys.has("front_rise") || keys.has("back_rise")) return "pant";
+  if (keys.has("bust")) return keys.has("hip") ? "dress" : "top";
+  if (keys.has("waist") && keys.has("hip")) return "skirt";
+  return "top";
+}
+
+// One table's measurements: { sizes, base, rows: Map key -> values } or null if it has no size columns.
+function garmentTable(table) {
+  const [head, ...body] = table.rows;
+  const sizes = head.map(sizeOf);
+  const sizeCols = sizes.flatMap((s, i) => (SIZE.test(s) ? [i] : []));
+  if (sizeCols.length === 0) return null;
+  const gradeCol = head.findIndex((h) => /grade/i.test(h));
+  const titled = head.findIndex((h) => /point of measure|\bpom\b|measurement|description/i.test(h));
+  const labelCol = titled >= 0 ? titled : head.findIndex((h, i) => !sizeCols.includes(i) && i !== gradeCol && !/^(ref|tol)/i.test(h));
+  if (labelCol < 0) return null;
+
+  const names = sizeCols.map((i) => sizes[i]);
+  const baseIndex = Math.max(0, names.indexOf("8") >= 0 ? names.indexOf("8") : names.indexOf("S"));
+  const found = new Map(); // key -> { rank, values }
+  for (const cells of body) {
+    const label = (cells[labelCol] ?? "").replace(/\s+/g, " ").trim().toUpperCase();
+    if (!label || NOT_GARMENT.test(label)) continue;
+    let values = sizeCols.map((i) => number(cells[i]));
+    if (values.every((v) => v == null)) continue;
+    // A sheet that fills in only the base size and a grade: the other sizes follow the grade.
+    const grade = gradeCol >= 0 ? number(cells[gradeCol]) : null;
+    if (grade != null && values[baseIndex] != null) values = values.map((v, i) => v ?? values[baseIndex] + grade * (i - baseIndex));
+    values = values.map((v) => (v == null ? null : tidy(v)));
+    for (const [key, patterns] of Object.entries(POM)) {
+      const rank = patterns.findIndex((p) => p.test(label));
+      if (rank < 0) continue;
+      if (!found.has(key) || rank < found.get(key).rank) found.set(key, { rank, values });
+      break;
+    }
+  }
+  return { sizes: names, base: names[baseIndex], found };
+}
+
+// Returns the object above, or null when the text has no spec table with at least 2 measurements a shopper uses.
+export function garmentMeasurements(markdown) {
+  let best = null;
+  for (const table of tables(markdown ?? "")) {
+    if (table.heading && NOT_GARMENT.test(table.heading.toUpperCase())) continue;
+    const t = garmentTable(table);
+    // Several tables (one per garment piece, say): the one with the most measurements a shopper uses.
+    if (t && (!best || t.found.size > best.found.size)) best = t;
+  }
+  if (!best) return null;
+
+  const kind = kindOf(new Set(best.found.keys()));
+  // Pants and skirts measure their length down the centre front.
+  if ((kind === "pant" || kind === "skirt") && best.found.has("front_length") && !best.found.has("length")) {
+    best.found.set("length", best.found.get("front_length"));
+    best.found.delete("front_length");
+  }
+  const keys = GARMENT_ORDER[kind].filter((k) => best.found.has(k));
+  if (keys.length < 2) return null;
+  return {
+    unit: "cm",
+    base_size: best.base,
+    source: "techpack",
+    sizes: best.sizes,
+    rows: keys.map((key) => ({ key, label: GARMENT_LABELS[key], values: best.found.get(key).values })),
+  };
+}
