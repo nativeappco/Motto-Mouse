@@ -106,6 +106,14 @@ function combine(sources) {
   return { object, reasons };
 }
 
+// A `whole` JSON metafield's object: the source's value as it is (garment measurements), not keyed by name.
+function wholeObject(source) {
+  if (!source) return { object: {}, reasons: ["The Airtable field no longer exists"] };
+  const v = source.value;
+  if (v && typeof v === "object" && !Array.isArray(v)) return { object: v, reasons: [] };
+  return { object: {}, reasons: [source.emptyReason ?? "Nothing to write"] };
+}
+
 // The related product group row (see groups.mjs). `group` is what box-sync.mjs found for the product's style:
 // { key, from (the field it came from), group (an existing one) | name and handle (a new one) | error }.
 // A product already in a group stays in it.
@@ -190,8 +198,10 @@ export function buildPreview(record, product, mappings, definitions, { colourAdd
     }
 
     // A JSON metafield holds its Airtable fields as one object, keyed by field name. Empty ones are left out.
-    const combined = target.kind === "json" ? combine(sources) : null;
-    if (combined) row.combined = { included: Object.keys(combined.object).length, of: group.length };
+    // A `whole` one (garment measurements) holds its one source's object as it is.
+    const whole = builtin?.whole && target.kind === "json";
+    const combined = target.kind === "json" ? (whole ? wholeObject(sources[0]) : combine(sources)) : null;
+    if (combined && !whole) row.combined = { included: Object.keys(combined.object).length, of: group.length };
 
     const path = target.type === "native" ? nativeField(target.owner, target.key).path : null;
     const subjects = target.owner === "variant" ? product.variants : [product];
@@ -203,7 +213,7 @@ export function buildPreview(record, product, mappings, definitions, { colourAdd
       if (combined) {
         const result = applyMode(group[0].mode, "json", before, combined.object);
         if (result.action !== "set") {
-          const empty = row.combined.included === 0;
+          const empty = Object.keys(combined.object).length === 0;
           return { before, after: before, action: result.action, reason: empty ? combined.reasons[0] ?? "The Airtable fields are empty" : result.reason };
         }
         value = result.value;

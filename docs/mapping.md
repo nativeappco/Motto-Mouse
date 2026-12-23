@@ -77,6 +77,7 @@ These are wired in and you don't need to set them up:
 
 - **Source data** (identity, fabric, sizing) into `mmm.source_*` metafields
 - **Tech pack fields** into `techpack_*` metafields
+- **Garment measurements** into `mmm.garment_measurements`. The tech pack's spec table as numbers for every size, which the product page's **How it fits** card shows for the size a shopper picks. Mouse keeps the measurements a shopper uses (bust, waist, hip, shoulder, lengths, sleeve, rise, inside leg and so on), gives them plain names (**HPS NECK TO FRONT HEM** is **Front length**) and puts them in the order the card wants for the garment: tops lead with bust, shoulder and length, pants with waist, hip and inside leg. Sizes the sheet leaves blank are filled from its grade column. Lining and left/right measurements are left out. A tech pack whose spec table has fewer than 2 of these measurements writes nothing, and the preview says so.
 - **Related product group.** Links every colourway of a style so the product page can show its other colours. Mouse finds the group the style's other colourways are in and adds the product to it. Only a style with no group gets a new one. A product that's already in a group is never moved.
 
 The style is the product's Master Product Title, or the box's REX Description if there isn't one.

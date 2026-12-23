@@ -22,7 +22,8 @@ Run it first. Re-sync won't start until the audit has recorded which group each 
 
 Pushes your current mappings onto products that already exist.
 
-- Tick the fields to write: template, tags, badges, subcategories and so on. Rules are included. Tech pack fields are never re-synced.
+- Tick the fields to write: template, tags, badges, subcategories and so on. Rules are included. Tech pack fields are never re-synced, except **Garment measurements**.
+- **Garment measurements** can be ticked to fill the How it fits card on products that already exist. It only uses tech packs Mouse has already read, so it costs nothing extra. A product whose tech pack hasn't been read yet is skipped, and the report says so. Sync that box on the Sync page to read it.
 - **Colour [filter]** can be ticked too. It is written in full from each product's Rex colour name (see [Colour filter](mapping.md#colour-filter)), which is how the old Beige, Tan and Khaki entries get replaced across the catalogue.
 - It works through every box with a REX Description, newest first. Only the newest box of each colourway is used.
 

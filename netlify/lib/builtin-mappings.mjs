@@ -12,6 +12,9 @@ export const NAMESPACE = "mmm";
 // given, the first one with a value is used, under the first name.
 // `source` is a single mapping source (see extractSources in pdf-extract.mjs).
 // `namespace` is NAMESPACE unless given.
+// `whole`: a JSON metafield written with the source's own object, rather than an object keyed by field name.
+// `resync`: the Bulk jobs re-sync can be asked to write it. One read from a tech pack only uses tech packs
+// already read (Mouse never reads a PDF during a bulk job), and skips the products whose tech pack hasn't been.
 export const BUILTINS = [
   {
     key: "source_identity",
@@ -36,6 +39,16 @@ export const BUILTINS = [
   { key: "techpack_bom", name: "Tech pack: BOM", type: "multi_line_text_field", source: "extract:tech-pack#bom" },
   { key: "techpack_care_label", name: "Tech pack: Care label", type: "multi_line_text_field", source: "extract:tech-pack#care" },
   { key: "techpack_measurements", name: "Tech pack: Measurements", type: "multi_line_text_field", source: "extract:tech-pack#measurements" },
+  // The tech pack's spec table as numbers for every size (see garmentMeasurements in measurements.mjs): the
+  // product page's How it fits card shows the measurements of the size picked.
+  {
+    key: "garment_measurements",
+    name: "Garment measurements",
+    type: "json",
+    source: "extract:tech-pack#garment",
+    whole: true,
+    resync: true,
+  },
   // The group of colourways the theme links a product to (see groups.mjs). The style is the product's Master
   // Product Title (mmm.master_description) or, without one, the box's REX Description.
   {
@@ -174,7 +187,14 @@ export function builtinMappings(table) {
       sourceFieldId,
       target: builtinTarget(b),
       mode: "replace",
-      builtin: { name: b.name, type: b.type, ...(b.group && { group: true }), ...(b.colours && { colours: true }) },
+      builtin: {
+        name: b.name,
+        type: b.type,
+        ...(b.group && { group: true }),
+        ...(b.colours && { colours: true }),
+        ...(b.whole && { whole: true }),
+        ...(b.resync && { resync: true }),
+      },
     }));
   });
 }
@@ -212,7 +232,7 @@ export function describeBuiltins(saved, definitions) {
       status,
       foundType: definition?.type ?? null,
       sources: b.source ? [b.name] : b.fields.map((names) => [].concat(names).join(", or ")),
-      // Built-ins the Backfill page's re-sync can be asked to write (the group is always written).
+      // Built-ins the Bulk jobs re-sync can be asked to write (the group is always written).
       resync: Boolean(b.resync),
     };
   });

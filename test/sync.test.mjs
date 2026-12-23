@@ -14,7 +14,7 @@ import {
 } from "../netlify/lib/builtin-mappings.mjs";
 import { buildIndex, groupHandle, groupKey, groupName, indexEntry } from "../netlify/lib/groups.mjs";
 import { colourwayKey, GROUP_TARGET, groupMappings, metafieldItems, migrateValues, migrationTable, newReport, note, reportCsv, splitItems } from "../netlify/lib/backfill.mjs";
-import { measurementLines } from "../netlify/lib/measurements.mjs";
+import { garmentMeasurements, measurementLines } from "../netlify/lib/measurements.mjs";
 import { EXTRACTS, extractSources, firstPdf, promptHash, sectionText, sourceText } from "../netlify/lib/pdf-extract.mjs";
 import { applyChanges, buildRequests, skuMatches } from "../netlify/lib/shopify-products.mjs";
 import { buildPreview, mappedKeys } from "../netlify/lib/sync.mjs";
@@ -376,6 +376,7 @@ test("the tech pack is a mapping source when its PDF field exists", () => {
     ["extract:tech-pack#bom", "Tech pack: BOM"],
     ["extract:tech-pack#care", "Tech pack: Care label"],
     ["extract:tech-pack#measurements", "Tech pack: Measurements"],
+    ["extract:tech-pack#garment", "Tech pack: Garment measurements"],
   ]);
   assert.deepEqual(extractSources({ fields: table.fields.slice(0, 2) }), []);
   const ok = validateMappings([mapping("extract:tech-pack", "product:metafield:custom.tech_pack", "replace")], table, jsonDefinitions);
@@ -494,6 +495,77 @@ test("text without a sized table isn't treated as measurements", () => {
   assert.equal(measurementLines("No spec sheet in this pack."), null);
   // The section's text is then sent as it was read.
   assert.equal(sourceText(section("measurements"), "## Measurements\nSee supplier sheet.").value, "See supplier sheet.");
+});
+
+// ---------- Garment measurements ----------
+test("garment measurements are the spec table as numbers for every size, in the fit card's order", () => {
+  assert.deepEqual(sourceText(section("garment"), techPack).value, {
+    unit: "cm",
+    base_size: "8",
+    source: "techpack",
+    sizes: ["8", "10", "12"],
+    rows: [
+      { key: "bust", label: "Bust", values: [108, 113, 118] },
+      { key: "front_length", label: "Front length", values: [66.6, 67.2, 67.8] },
+    ],
+  });
+});
+
+test("garment measurements fill blank sizes from the grade and leave out lining and one-side rows", () => {
+  const value = garmentMeasurements(
+    spec(
+      ["SIZE 6", "SIZE 8", "SIZE 10", "GRADE"],
+      ["BUST CIRCUMFERENCE AT UNDERARM", 88, 93, 98, ""],
+      ["HPS NECK TO FRONT HEM", "", 66, "", 0.6],
+      ["BACK SHOULDER WIDTH", 33.2, 33.8, 34.4, ""],
+      ["BUST CIRCUMFERENCE - LINING", 86, 91, 96, ""],
+      ["LEFT SLEEVE LENGTH", 20, 21, 22, ""]
+    )
+  );
+  assert.deepEqual(value.sizes, ["6", "8", "10"]);
+  assert.deepEqual(value.rows, [
+    { key: "bust", label: "Bust", values: [88, 93, 98] },
+    { key: "shoulder", label: "Shoulder", values: [33.2, 33.8, 34.4] },
+    { key: "front_length", label: "Front length", values: [65.4, 66, 66.6] },
+  ]);
+});
+
+test("pants lead with waist, hip and inside leg, and the better-named waist wins", () => {
+  const value = garmentMeasurements(
+    spec(
+      ["8", "10"],
+      ["WAIST CIRCUMFERENCE", 72, 77],
+      ["WAIST CIRCUMFERENCE - RELAXED", 74, 79],
+      ["HIP CIRCUMFERENCE", 100, 105],
+      ["CENTRE FRONT LENGTH", 60, 61],
+      ["INLEG LENGTH", 78, 78]
+    )
+  );
+  assert.deepEqual(value.rows.map((r) => [r.key, r.values[0]]), [["waist", 74], ["hip", 100], ["inleg", 78], ["length", 60]]);
+});
+
+test("a spec table without 2 known measurements isn't sent as garment measurements, nor is the text", () => {
+  assert.equal(garmentMeasurements(spec(["8", "10"], ["COLLAR HEIGHT", 5.5, 5.5])), null);
+  assert.equal(garmentMeasurements("No spec sheet in this pack."), null);
+  const sent = sourceText(section("garment"), "## Measurements\nSee supplier sheet.");
+  assert.equal(sent.value, null);
+  assert.match(sent.reason, /no size table/);
+});
+
+test("garment measurements are written as the table itself, not keyed by field name", () => {
+  const mappings = builtinMappings(boxTable).filter((m) => m.target.endsWith("garment_measurements"));
+  assert.equal(mappings[0].sourceFieldId, "extract:tech-pack#garment");
+  const value = sourceText(section("garment"), techPack).value;
+  const box = { fields: [{ id: "extract:tech-pack#garment", name: "Tech pack: Garment measurements", value }] };
+  const { rows, changes } = buildPreview(box, product(), mappings, builtinDefinitions);
+  assert.equal(rows[0].action, "set");
+  assert.deepEqual(JSON.parse(changes[0].value), value);
+  // Nothing to write: the reason why, not an empty object.
+  const empty = { fields: [{ id: "extract:tech-pack#garment", name: "Tech pack: Garment measurements", value: null, emptyReason: "The tech pack PDF hasn't been read yet" }] };
+  const skipped = buildPreview(empty, product(), mappings, builtinDefinitions);
+  assert.equal(skipped.rows[0].action, "skip");
+  assert.equal(skipped.rows[0].reason, "The tech pack PDF hasn't been read yet");
+  assert.equal(skipped.changes.length, 0);
 });
 
 // ---------- Built-in mappings ----------
@@ -897,13 +969,18 @@ test("repeat boxes of a colourway share a key, so only the newest is synced", ()
   assert.equal(colourwayKey({ "PATTERN#": ["60487A"] }), null);
 });
 
-test("the re-sync writes the group plus the fields asked for, rules included, but never from a tech pack PDF", () => {
+test("the re-sync writes the group plus the fields asked for, rules included, but never from a saved tech pack mapping", () => {
   const sub = mapping("fldSub", "product:metafield:custom.subcategories", "replace");
   const pdf = mapping("extract:tech-pack#design", "product:metafield:custom.design", "replace");
   const all = withBuiltins([sub, pdf, mapping("fldTags", "product:tags", "merge"), ...bundleRules], boxTable);
   assert.deepEqual(all.filter(groupMappings()).map((m) => m.target), [GROUP_TARGET]);
   const picked = all.filter(groupMappings(["product:metafield:custom.subcategories", "product:metafield:custom.design", "product:templateSuffix"]));
   assert.deepEqual(picked.map((m) => m.target), [GROUP_TARGET, "product:metafield:custom.subcategories", "product:templateSuffix"]);
+  // Garment measurements can be asked for: they only use tech packs Mouse has already read.
+  const garment = "product:metafield:mmm.garment_measurements";
+  assert.deepEqual(all.filter(groupMappings([garment])).map((m) => m.target).sort(), [GROUP_TARGET, garment].sort());
+  // The other tech pack built-ins can't.
+  assert.deepEqual(all.filter(groupMappings(["product:metafield:mmm.techpack_measurements"])).map((m) => m.target), [GROUP_TARGET]);
 });
 
 test("the migration table is the rules that write to the new metafield", () => {

@@ -172,10 +172,12 @@ export function colourwayKey(fields) {
 }
 
 // The mappings the group backfill applies: the group, and the saved mappings and rules that write to the Shopify
-// fields in `targets`. Mappings that read a tech pack PDF are never applied, as that means a Gemini call per
-// product.
+// fields in `targets`. Built-ins are applied when they're marked `resync` (the colour filter, garment
+// measurements). Saved mappings that read a tech pack PDF never are. A built-in that does (garment measurements)
+// only uses tech packs Mouse has already read: loadExtract never reads a PDF, so there's no Gemini call per product.
 export const groupMappings = (targets = []) => (m) =>
-  m.target === GROUP_TARGET || (targets.includes(m.target) && (!m.builtin || m.builtin.colours) && !m.sourceFieldId.startsWith("extract:"));
+  m.target === GROUP_TARGET ||
+  (targets.includes(m.target) && (!m.builtin || m.builtin.colours || m.builtin.resync) && (!m.sourceFieldId.startsWith("extract:") || Boolean(m.builtin?.resync)));
 
 async function groupStep(job, deadline) {
   const state = job.state;
